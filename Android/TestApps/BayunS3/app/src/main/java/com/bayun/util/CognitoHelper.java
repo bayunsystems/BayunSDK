@@ -45,19 +45,19 @@ public class CognitoHelper {
     /**
      * Add your pool id here
      */
-    private static final String userPoolId = "enter_your_pool_id_here";
+    private static final String userPoolId = "YOUR_COGNITO_USER_POOL_ID";
 
     /**
      * Add you client id
      */
-    private static final String clientId = "enter_your_client_id_here";
+    private static final String clientId = "YOUR_COGNITO_APP_CLIENT_ID";
 
     /**
      * App secret associated with your app id - if the App id does not have an associated App secret,
      * set the App secret to null.
      * e.g. clientSecret = null;
      */
-    private static final String clientSecret = "enter_your_client_secret_here";
+    private static final String clientSecret = "YOUR_COGNITO_APP_CLIENT_SECRET";
 
     /**
      * Set Your User Pools region.
