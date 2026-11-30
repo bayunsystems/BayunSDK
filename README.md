@@ -6,60 +6,106 @@ Bayun enables application developers to integrate state-of-the-art “end-to-end
 
 The following sections give an overview of different components present in this repository.
 
+**SDK version: 2.0.0** (`getLibraryVersion` / Python package version).
+
+This package includes **Android**, **iOS**, **C++**, **JavaScript**, and **Python**. LMS, Cognito, and AWS values in the samples are placeholders (`YOUR_*` or `<...>`). Read the GitBook guide for your platform, create an app in the Bayun Developer Console, then fill those values into the test app before running.
+
+`*/BayunCoreSDK/` is the SDK artifact to integrate into your app. Each TestApp is already wired to that same artifact.
+
 ## `BayunCoreSDK` Framework
 
-BayunCoreSDK provides a simple to use framework for locking/unlocking of different data-types for employees of a company, including files, text, and binary data. Developers can integrate this SDK into any application to start protecting the application data. This core SDK forms the basis for all security and control functionality provided by Bayun. For sample usage of the SDK, see the different example apps in TestApps folder below to get started quickly. There are also different variants of the SDK for different OS environments as follows: 
+BayunCoreSDK provides a simple to use framework for locking/unlocking of different data-types for employees of a company, including files, text, and binary data. Developers can integrate this SDK into any application to start protecting the application data. This core SDK forms the basis for all security and control functionality provided by Bayun. For sample usage of the SDK, see the example apps in the TestApps folders below. Variants for each environment:
 
 #### Android
 
-- `BayunCore.java`: contains methods that can be used for locking and unlocking.
+- `BayunCoreSDK/Bayun.aar`: copy into your app `libs/` and depend on it from Gradle (`implementation(files("libs/Bayun.aar"))` plus `androidx.security:security-crypto`).
 
 #### C++
 
-- `BayunCore.h`: contains methods that can be used for locking and unlocking.
+- `macOS/` and `Linux/`: each has `include/` (`BayunCore.h`) and `lib/` (`libbayunrest` and its dependencies). `macOS/` also includes `test_sdk.cc`. Samples link against the `lib/` next to them.
 
 #### iOS
 
-- `BayunCore.h`: contains methods that can be used for locking and unlocking.
-- `BayunError.h`: contains the different errors thrown by the library.
-
+- `BayunCoreSDK/BayunSDK.xcframework`: embed this in your Xcode target. Headers include `BayunCore.h` and `BayunError.h`.
 
 #### JavaScript
 
-- `bayun.js`: contains methods that can be used for locking and unlocking.
+- `BayunCoreSDK/lib/bayun.js`: methods for locking and unlocking. The Hello World quick start and the BayunS3 test app each ship a copy of this file.
 
+#### Python
+
+- `BayunCoreSDK/wheels/`: prebuilt wheels (native libs bundled), package version 2.0.0. `BayunCoreSDK/install_and_verify.sh` installs and checks the wheel (Python 3.12, macOS or Linux).
 
 ## Bayun `S3Wrapper` SDK
 
-As the name suggests, it provides a wrapper on top of AWS S3's original SDK, to make life easy for developers storing any part of their application data on S3. It internally relies on BayunCoreSDK to do the actual locking or unlocking of objects, before uploading them to an S3 bucket, or after downloading them from a bucket respectively. The developer uses exactly similar API as provided by the original AWS S3 SDK, and the underlying calls take care of all encryption/decryption and key-management transparently, while keeping the user or enterprise IT in full control. The developer herself doesn't need to worry about any key-management, or even having any access to any customer data or encryption keys. For sample usage of the S3Wrapper SDK, see the BayunS3 TestApp below. 
-
+As the name suggests, it provides a wrapper on top of AWS S3's original SDK, to make life easy for developers storing any part of their application data on S3. It internally relies on BayunCoreSDK to do the actual locking or unlocking of objects, before uploading them to an S3 bucket, or after downloading them from a bucket respectively. The developer uses exactly similar API as provided by the original AWS S3 SDK, and the underlying calls take care of all encryption/decryption and key-management transparently, while keeping the user or enterprise IT in full control. The developer herself doesn't need to worry about any key-management, or even having any access to any customer data or encryption keys. For sample usage of the S3Wrapper SDK, see the BayunS3 TestApp below.
 
 #### Android
 
-- `SecureAmazonS3Client` overrides `AmazonS3Client` provided by Amazon
-- `SecureTransferUtility` overrides `TransferUtility`
+The wrapper classes ship inside `TestApps/BayunS3` (there is no separate top-level `Android/S3Wrapper` folder):
+
+- `SecureTransferUtility` extends `TransferUtility`
 
 #### iOS
 
-- `SecureAWSS3Service.h` overrides `AWSS3Service.h` provided by Amazon
-- `SecureAWSS3TransferUtility.h` overrides `AWSS3TransferUtility.h`
+The wrapper classes ship inside `TestApps/BayunS3`:
 
-#### JS
+- `SecureAWSS3` extends `AWSS3`
+- `SecureAWSS3TransferUtility` extends `AWSS3TransferUtility`
+- `SecureAWSS3TransferManager` extends `AWSS3TransferManager`
 
-- `secureS3` overrides `S3` provided by Amazon
+#### JavaScript
+
+- `JavaScript/S3Wrapper/secureS3.js` wraps Amazon `S3`. The BayunS3 test app uses the copy under `TestApp/BayunS3/S3Wrapper/`.
 
 ## `TestApps` Sample Applications
 
-A set of example applications that use the above SDKs to showcase common usage.
-
-#### `BayunRC`
-
-A sample application in Android and iOS that uses BayunCoreSDK to provide end-to-end encryption for SMS messages. It uses RingCentral's APIs to send and receive secure "Pager" messages within the same organization. Users can login with their RingCentral phone-number and extension, and communicate securely with other extensions associated with the same main number, without RingCentral or anyone else having access to the message contents (including Bayun itself). RingCentral's own app sees these messages as garbled text.
-
+Example applications that use the SDKs above.
 
 #### `BayunS3`
 
-Sample application in Android, iOS and JavaScript that uses overridden methods from S3Wrapper SDK for secure storage onto AWS S3. The app itself works exactly similar to the case of an app using the original AWS S3 SDK directly. However, the wrapper SDK automatically encrypts a file before uploading it to the S3 bucket and decrypts it after downloading it, without the application having to deal with encryption keys, etc.
+Sample application in Android, iOS, and JavaScript that uses the S3 wrapper for secure storage on AWS S3. The app works the same way as one that calls the original AWS S3 SDK directly. The wrapper encrypts a file before upload and decrypts it after download, without the application handling encryption keys.
+
+- Android `TestApps/BayunS3` already depends on `app/libs/Bayun.aar`, copied from `BayunCoreSDK/Bayun.aar`. Refresh it with `copy_bayun_aar_from_coresdk.sh`.
+- iOS `TestApps/BayunS3` embeds `../../BayunCoreSDK/BayunSDK.xcframework`.
+- JavaScript `TestApp/BayunS3` uses `lib/bayun.js`.
+
+#### JavaScript Hello World
+
+`JavaScript/Quick Start/Hello World` is a minimal session-API demo: `Bayun.initialize`, then `app.signIn`, `session.lockText` / `session.unlockText`, and `session.signOut`.
+
+#### Python `hello_bayun`
+
+`Python/TestApps/hello_bayun` installs the wheel from `../../BayunCoreSDK/wheels` via `./run.sh`. Copy `config_example.py` to `config_local.py` and fill the `YOUR_*` values before running `hello_bayun.py` on its own.
+
+## Layout
+
+```
+Android/BayunCoreSDK/Bayun.aar
+Android/TestApps/BayunS3          # app/libs/Bayun.aar
+
+iOS/BayunCoreSDK/BayunSDK.xcframework
+iOS/TestApps/BayunS3              # embeds ../../BayunCoreSDK/BayunSDK.xcframework
+
+C++/macOS/                        # include, lib, test_sdk.cc
+C++/Linux/                        # include, lib
+
+JavaScript/BayunCoreSDK/lib/bayun.js
+JavaScript/S3Wrapper/
+JavaScript/Quick Start/Hello World
+JavaScript/TestApp/BayunS3
+
+Python/BayunCoreSDK/wheels
+Python/TestApps/hello_bayun       # ./run.sh installs from BayunCoreSDK
+```
+
+## Auth entry points
+
+- Android: `BayunSDK.register` / `BayunSDK.signIn`
+- iOS: `registerWithSessionId:` / `signInWithOrgName:`
+- C++: `BayunCore::registerMember` / `BayunCore::signIn`
+- JavaScript: `Bayun.initialize`, then `app.register` / `app.signIn`
+- Python: `sdk.register` / `sdk.sign_in`
 
 ## Bayun SDKs references to the Developer Guides
 
@@ -67,6 +113,4 @@ Sample application in Android, iOS and JavaScript that uses overridden methods f
 ### `C++` - https://bayun.gitbook.io/bayuncoresdk-cpp/
 ### `iOS` - https://bayun.gitbook.io/bayuncoresdk-ios/
 ### `JavaScript` - https://bayun.gitbook.io/bayuncoresdk-javascript-programming-guide/
-
-
-
+### `Python` - https://bayun.gitbook.io/bayuncoresdk-python-programming-guide/

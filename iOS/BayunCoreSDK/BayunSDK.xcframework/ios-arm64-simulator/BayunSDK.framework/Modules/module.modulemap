@@ -1,0 +1,10 @@
+framework module BayunSDK {
+  umbrella header "BayunSDK.h"
+  export *
+
+  module * { export * }
+}
+
+module BayunSDK.Swift {
+  header "BayunSDK-Swift.h"
+}
