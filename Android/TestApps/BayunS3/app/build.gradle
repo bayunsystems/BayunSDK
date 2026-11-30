@@ -86,12 +86,8 @@ android {
         buildConfig true
     }
     
-    // Force Java compiler to use Java 17 to read Java 17 bytecode from AAR
-    tasks.withType(JavaCompile).configureEach {
-        options.fork = true
-        options.forkOptions.javaHome = file('/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home')
-    }
-
+    // Require JDK 17+ on PATH/JAVA_HOME so the compiler can read Java 17 bytecode from the AAR.
+    // Do not hard-code a machine-local java.home here.
 
     packaging {
         resources {
