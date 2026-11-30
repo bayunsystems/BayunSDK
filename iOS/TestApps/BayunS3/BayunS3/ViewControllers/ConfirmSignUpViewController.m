@@ -1,5 +1,5 @@
 //
-// Copyright 2023-2023 Amazon.com,
+// Copyright 2014-2016 Amazon.com,
 // Inc. or its affiliates. All Rights Reserved.
 //
 // Licensed under the Amazon Software License (the "License").
@@ -16,7 +16,7 @@
 //
 
 #import "ConfirmSignUpViewController.h"
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 #import "SecureAuthentication.h"
 //#import "SignInViewController.h"
 

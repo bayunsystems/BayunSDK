@@ -3,11 +3,12 @@
 //  BayunS3
 //
 //  Created by Preeti Gaur on 03/04/17.
-//  Copyright © 2023 bayun. All rights reserved.
+//  Copyright © 2017 bayun. All rights reserved.
 //
 
 #import <UIKit/UIKit.h>
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
+#import "Group.h"
 
 @interface GroupFilesViewController : UIViewController
 

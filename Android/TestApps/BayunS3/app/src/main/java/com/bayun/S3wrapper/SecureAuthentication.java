@@ -30,12 +30,14 @@ import com.amazonaws.services.cognitoidentityprovider.model.SignUpResult;
 import com.bayun.R;
 import com.bayun.app.BayunApplication;
 import com.bayun.util.Constants;
-import com.bayun_module.BayunCore;
-import com.bayun_module.LockingKeys;
-import com.bayun_module.configuration.BasicBayunCredentials;
-import com.bayun_module.modal.SecurityAnswer;
-import com.bayun_module.modal.SecurityQuestion;
-import com.bayun_module.modal.SecurityQuestionAnswer;
+import com.bayun.util.Function1Helper;
+import com.bayun.util.Utility;
+import com.bayunsystems.bayunsdk.BayunSDK;
+import com.bayunsystems.bayunsdk.BayunSessionCoordinator;
+import com.bayunsystems.bayunsdk.SecurityQuestionAnswer;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+import kotlin.jvm.functions.Function0;
 
 
 import java.util.ArrayList;
@@ -50,7 +52,6 @@ public class SecureAuthentication {
     private String appId;
     private String companyName;
     private String appSecret;
-    private String applicationKeySalt;
 
     private String signUpPassword;
     private String signUpEmail;
@@ -84,8 +85,60 @@ public class SecureAuthentication {
         this.appSecret = appSecret;
     }
 
-    public void setApplicationKeySalt(String applicationKeySalt) {
-        this.applicationKeySalt = applicationKeySalt;
+    // Helper methods to post callbacks to UI thread
+    private void postAuthorizeCallback(Activity activity, Handler.Callback callback, String employeePublicKey) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Message msg = new Message();
+                Bundle bundle = new Bundle();
+                bundle.putString(Constants.EMPLOYEE_PUBLICKEY, employeePublicKey);
+                msg.setData(bundle);
+                callback.handleMessage(msg);
+            }
+        });
+    }
+
+    private void postSuccessCallback(Activity activity, Handler.Callback callback) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Message msg = new Message();
+                callback.handleMessage(msg);
+            }
+        });
+    }
+
+    private void postFailureCallback(Activity activity, Handler.Callback callback, String error) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Message msg = new Message();
+                Bundle bundle = new Bundle();
+                bundle.putString(Constants.ERROR, error);
+                msg.setData(bundle);
+                callback.handleMessage(msg);
+            }
+        });
+    }
+
+    /**
+     * After Bayun login/register from this class, flush LMS cookies into BayunSDKPrefs and TinyDB
+     * so {@link com.bayunsystems.bayunsdk.admin.BayunAdminActivity} can load the member list (same as
+     * {@link com.bayun.screens.activity.RegisterActivity#persistBayunHostSessionAfterAuth()}).
+     */
+    private void syncAdminPortalSessionFromSdk(String orgMemberId) {
+        BayunApplication.ensureNativeSessionIdForAdmin();
+        if (!TextUtils.isEmpty(orgMemberId)) {
+            BayunApplication.tinyDB.putString("COMPANY_EMPLOYEE_ID", orgMemberId);
+            BayunApplication.tinyDB.putString("companyEmployeeId", orgMemberId);
+            BayunApplication.tinyDB.putString("Username", orgMemberId);
+        }
+        String sid = BayunSDK.Companion.getInstance().getSessionId();
+        if (!TextUtils.isEmpty(sid)) {
+            BayunApplication.tinyDB.putString("BayunSessionId", sid);
+        }
+        BayunSessionCoordinator.prepareForAdminPortal();
     }
 
     /**
@@ -107,13 +160,13 @@ public class SecureAuthentication {
 
                     // Bayun login success Callback
                     Handler.Callback bayunAuthSuccess = msg -> {
-                        String bucketName = "bayun-test-" + companyName;
-                        bucketName = bucketName.toLowerCase();
+                        String bucketName = Utility.s3BucketNameForOrg(companyName);
                         BayunApplication.tinyDB.putString(Constants.S3_BUCKET_NAME, bucketName);
 
                         BayunApplication.tinyDB
                                 .putString(Constants.SHARED_PREFERENCES_IS_BAYUN_LOGGED_IN,
                                         Constants.YES);
+                        syncAdminPortalSessionFromSdk(username);
                         authenticationHandler.onSuccess(userSession, newDevice);
                         return false;
                     };
@@ -134,9 +187,23 @@ public class SecureAuthentication {
                         return false;
                     };
 
-                    // login with Bayun
-                    BayunApplication.bayunCore.loginWithPassword(activity,companyName,username,
-                            password,false,authorizeEmployeeCallback,null,null,bayunAuthSuccess, bayunAuthFailure);
+                    // login with Bayun using new API
+                    // Use Function1Helper to properly implement Function1 (Java lambdas don't implement Function1 when cast)
+                    BayunSDK.Companion.getInstance().signIn(
+                            activity,
+                            companyName,
+                            username,
+                            password,
+                            Function1Helper.fromStringConsumer(employeePublicKey -> {
+                                postAuthorizeCallback(activity, authorizeEmployeeCallback, employeePublicKey);
+                            }),
+                            Function1Helper.fromStringConsumer(sessionId -> {
+                                postSuccessCallback(activity, bayunAuthSuccess);
+                            }),
+                            Function1Helper.fromStringConsumer(error -> {
+                                postFailureCallback(activity, bayunAuthFailure, error);
+                            })
+                    );
                 }
 
                 @Override
@@ -174,9 +241,12 @@ public class SecureAuthentication {
      * @param user Cognito user to signout from Cognito session
      */
     public void signOut(CognitoUser user) {
-        // Sign out from Bayun
-        new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock).logout();
+        String baseUrl = null;
+        try {
+            baseUrl = BayunApplication.appContext.getString(com.bayun.R.string.base_url);
+        } catch (Exception ignored) {
+        }
+        BayunSDK.Companion.getInstance().clearSessionForLogout(baseUrl);
         // Sign out from Cognito Services
         // This has cleared all tokens and this user will have to go through the authentication
         // process to get tokens.
@@ -184,6 +254,7 @@ public class SecureAuthentication {
         // clear shared preferance variables
         BayunApplication.tinyDB.putString(Constants.SHARED_PREFERENCES_LOGGED_IN, null);
         BayunApplication.tinyDB.putString(Constants.SHARED_PREFERENCES_IS_BAYUN_LOGGED_IN, null);
+        BayunApplication.tinyDB.putString("BayunSessionId", null);
     }
 
     /**
@@ -213,10 +284,10 @@ public class SecureAuthentication {
                         // authenticate with Bayun if user is already confirmed.
                         // Bayun Authentication success Callback
                         Handler.Callback bayunAuthSuccess = msg -> {
-                            String bucketName = "bayun-test-" + companyName;
-                            bucketName = bucketName.toLowerCase();
+                            String bucketName = Utility.s3BucketNameForOrg(companyName);
                             BayunApplication.tinyDB.putString(Constants.S3_BUCKET_NAME, bucketName);
 
+                            syncAdminPortalSessionFromSdk(user.getUserId());
                             signUpHandler.onSuccess(user, signUpResult);
                             return false;
                         };
@@ -237,14 +308,60 @@ public class SecureAuthentication {
                             return false;
                         };
 
-                        // Registration with Bayun
+                        // Registration with Bayun using new API
                         if(signUpIsRegisterWithPwd){
-                            BayunApplication.bayunCore.registerEmployeeWithPassword
-                                    (activity,companyName,user.getUserId(),signUpPassword, authorizeEmployeeCallback,  bayunAuthSuccess, bayunAuthFailure);
+                            BayunSDK.Companion.getInstance().register(
+                                    activity,
+                                    companyName,
+                                    user.getUserId(),
+                                    signUpPassword,
+                                    (Function1<String, Unit>) employeePublicKey -> {
+                                        postAuthorizeCallback(activity, authorizeEmployeeCallback, employeePublicKey);
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<String, Unit>) sessionId -> {
+                                        postSuccessCallback(activity, bayunAuthSuccess);
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<String, Unit>) error -> {
+                                        postFailureCallback(activity, bayunAuthFailure, error);
+                                        return Unit.INSTANCE;
+                                    }
+                            );
                         }else {
-                            BayunApplication.bayunCore.registerEmployeeWithoutPassword(activity,companyName,user.getUserId()
-                                    ,signUpEmail,false, authorizeEmployeeCallback,
-                                    null,null,null,  bayunAuthSuccess, bayunAuthFailure);
+                            BayunSDK.Companion.getInstance().register(
+                                    activity,
+                                    companyName,
+                                    user.getUserId(),
+                                    signUpEmail,
+                                    false, // isCompanyOwnedEmail
+                                    null, // questionsAnswers
+                                    null, // passphrase
+                                    (Function1<String, Unit>) employeePublicKey -> {
+                                        postAuthorizeCallback(activity, authorizeEmployeeCallback, employeePublicKey);
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<String, Unit>) sessionId -> {
+                                        postSuccessCallback(activity, bayunAuthSuccess);
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<String, Unit>) error -> {
+                                        postFailureCallback(activity, bayunAuthFailure, error);
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<ArrayList<String>, Unit>) questions -> {
+                                        // enableTwoFACallback - not used in this flow
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function1<ArrayList<SecurityQuestionAnswer>, Unit>) questions -> {
+                                        // questionsCallback - not used in this flow
+                                        return Unit.INSTANCE;
+                                    },
+                                    (Function0<Unit>) () -> {
+                                        // passphraseCallback - not used in this flow
+                                        return Unit.INSTANCE;
+                                    }
+                            );
                         }
                     }
                     // signupConfirmationState is false if used needs to be confirmed.
@@ -287,6 +404,7 @@ public class SecureAuthentication {
             public void onSuccess() {
                 // Bayun Registration success Callback
                 Handler.Callback bayunAuthSuccess = msg -> {
+                    syncAdminPortalSessionFromSdk(user.getUserId());
                     confirmHandler.onSuccess();
                     return false;
                 };
@@ -307,23 +425,61 @@ public class SecureAuthentication {
                     return false;
                 };
 
-                // Registration with Bayun
-                BasicBayunCredentials basicBayunCredentials = new BasicBayunCredentials
-                        (appId, companyName, user.getUserId(), signUpPassword.toCharArray(),
-                                appSecret, applicationKeySalt);
-
-
+                // Registration with Bayun using new API
                 if(signUpIsRegisterWithPwd){
-                    BayunApplication.bayunCore.registerEmployeeWithPassword
-                            (activity,companyName,user.getUserId(),signUpPassword, authorizeEmployeeCallback,  bayunAuthSuccess, bayunAuthFailure);
+                    BayunSDK.Companion.getInstance().register(
+                            activity,
+                            companyName,
+                            user.getUserId(),
+                            signUpPassword,
+                            (Function1<String, Unit>) employeePublicKey -> {
+                                postAuthorizeCallback(activity, authorizeEmployeeCallback, employeePublicKey);
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<String, Unit>) sessionId -> {
+                                postSuccessCallback(activity, bayunAuthSuccess);
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<String, Unit>) error -> {
+                                postFailureCallback(activity, bayunAuthFailure, error);
+                                return Unit.INSTANCE;
+                            }
+                    );
                 }else {
-                    BayunApplication.bayunCore.registerEmployeeWithoutPassword(activity,companyName,user.getUserId()
-                            ,signUpEmail,false, authorizeEmployeeCallback,
-                            null,null,null,  bayunAuthSuccess, bayunAuthFailure);
-
+                    BayunSDK.Companion.getInstance().register(
+                            activity,
+                            companyName,
+                            user.getUserId(),
+                            signUpEmail,
+                            false, // isCompanyOwnedEmail
+                            null, // questionsAnswers
+                            null, // passphrase
+                            (Function1<String, Unit>) employeePublicKey -> {
+                                postAuthorizeCallback(activity, authorizeEmployeeCallback, employeePublicKey);
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<String, Unit>) sessionId -> {
+                                postSuccessCallback(activity, bayunAuthSuccess);
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<String, Unit>) error -> {
+                                postFailureCallback(activity, bayunAuthFailure, error);
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<ArrayList<String>, Unit>) questions -> {
+                                // enableTwoFACallback - not used in this flow
+                                return Unit.INSTANCE;
+                            },
+                            (Function1<ArrayList<SecurityQuestionAnswer>, Unit>) questions -> {
+                                // questionsCallback - not used in this flow
+                                return Unit.INSTANCE;
+                            },
+                            (Function0<Unit>) () -> {
+                                // passphraseCallback - not used in this flow
+                                return Unit.INSTANCE;
+                            }
+                    );
                 }
-//                BayunApplication.bayunCore.registerEmployeeWithPassword
-//                        (activity,companyName,user.getUserId(),signUpPassword, authorizeEmployeeCallback,  bayunAuthSuccess, bayunAuthFailure);
 
 
             }

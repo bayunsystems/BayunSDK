@@ -49,11 +49,17 @@ public class CreateNewFileActivity extends AbstractActivity implements Notificat
         }
 
         if (groupId != null && !groupId.isEmpty()) {
-            bucketName = "bayun-group-" + groupId;
-            bucketName = bucketName.toLowerCase();
+            bucketName = Utility.sanitizeS3BucketName("bayun-group-" + groupId);
         }
         else {
-            bucketName = BayunApplication.tinyDB.getString(Constants.S3_BUCKET_NAME);
+            // Same sanitized bucket ListFilesActivity uses — otherwise upload succeeds but list misses it.
+            bucketName = Utility.sanitizeS3BucketName(
+                    BayunApplication.tinyDB.getString(Constants.S3_BUCKET_NAME));
+            if (bucketName == null || bucketName.isEmpty()) {
+                String co = BayunApplication.tinyDB.getString(Constants.SHARED_PREFERENCES_COMPANY_NAME);
+                bucketName = Utility.s3BucketNameForOrg(co);
+            }
+            BayunApplication.tinyDB.putString(Constants.S3_BUCKET_NAME, bucketName);
         }
     }
 
@@ -132,14 +138,20 @@ public class CreateNewFileActivity extends AbstractActivity implements Notificat
             String file_upload_message = fileName + Constants.FILE_NAME_SPACE + Constants.FILE_SAVED;
             Utility.displayToast(file_upload_message, Toast.LENGTH_SHORT);
             NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_ADD_NEW_FILE);
+            setResult(RESULT_OK);
             finish();
         } else if (id == NotificationCenter.S3_BUCKET_FILE_EXIST) {
             dismissDialog();
             Utility.displayToast(Constants.FILE_ALREADY_EXIST, Toast.LENGTH_SHORT);
         } else if (id == NotificationCenter.S3_BUCKET_FILE_NOT_EXIST) {
             saveFile();
-        } else if (id == NotificationCenter.ACCESS_DENIED | (id == NotificationCenter.TRANSFER_FAILED)) {
+        } else if (id == NotificationCenter.ACCESS_DENIED || id == NotificationCenter.TRANSFER_FAILED) {
             dismissDialog();
+            // Common cause: LMS refreshToken 401 (session expired) during lockFile before S3 upload.
+            Utility.displayToast(
+                    "Upload failed — session expired or authentication error. Please sign out and sign in again, then retry.",
+                    Toast.LENGTH_LONG);
+            setResult(RESULT_CANCELED);
             finish();
         }
     }

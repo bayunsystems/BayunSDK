@@ -3,7 +3,7 @@
 //  Bayun
 //
 //  Created by Preeti Gaur on 03/06/2015.
-//  Copyright (c) 2023 Bayun Systems, Inc. All rights reserved.
+//  Copyright (c) 2022 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "BayunAPIManager.h"
@@ -128,12 +128,11 @@ void(^apiManagerfailureBlock)(BayunTracer* ,BayunError, void(^)(BayunError)) = ^
 
 - (void)getApplicationKeyPairsWith:(NSString*)appId
                          appSecret:(NSString*)appSecret
-                           appSalt:(NSString*)salt
                        bayunTracer:(BayunTracer*)tracer
                            success:(void(^)(void))success
                            failure:(void(^)(BayunError))failure {
   
-  NSString* lmsAppSecretKey = [[CryptManager sharedInstance] pbkdf2:appSecret salt:salt];
+  NSString* lmsAppSecretKey = [[CryptManager sharedInstance] pbkdf2:appSecret salt:@""];
   NSError *error = nil;
   [[SecKeyManager sharedInstance] addLMSAppSecretKey:lmsAppSecretKey error:&error];
   if (error) {
@@ -257,7 +256,6 @@ void(^apiManagerfailureBlock)(BayunTracer* ,BayunError, void(^)(BayunError)) = ^
     
     [self getApplicationKeyPairsWith:credentials.appId
                            appSecret:credentials.appSecret
-                             appSalt:credentials.appSalt
                          bayunTracer:tracer success:^{
       
       [NSUserDefaultsUtility setCompanyName:companyName];
@@ -1056,8 +1054,8 @@ void(^apiManagerfailureBlock)(BayunTracer* ,BayunError, void(^)(BayunError)) = ^
             //employeeAppPrivateKey is not NULL, decrypt, save and fetch employee lockbox
             [[CryptManager sharedInstance] decryptEmployeeAppPrivateKey:^{
               
-              if ([BayunCore sharedInstance].employeeStatus != BayunEmployeeStatusRegistered &&
-                  [BayunCore sharedInstance].employeeStatus != BayunEmployeeStatusCancelled ) {
+              if ([BayunSDK sharedInstance].employeeStatus != BayunEmployeeStatusRegistered &&
+                  [BayunSDK sharedInstance].employeeStatus != BayunEmployeeStatusCancelled ) {
                 //get employeeLockbox
                 getEmployeeLockbox();
               } else {

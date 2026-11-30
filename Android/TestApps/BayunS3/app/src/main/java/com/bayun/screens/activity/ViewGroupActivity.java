@@ -24,8 +24,12 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Window;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -35,22 +39,35 @@ import com.bayun.app.BayunApplication;
 import com.bayun.app.NotificationCenter;
 import com.bayun.screens.adapter.FilesAdapter;
 import com.bayun.screens.helper.DividerItemDecoration;
+import com.bayun.util.BayunEmailOrgExtract;
 import com.bayun.util.Constants;
 import com.bayun.util.FileUtils;
 import com.bayun.util.RecyclerItemClickListener;
 import com.bayun.util.Utility;
-import com.bayun_module.AddMemberErrObject;
-import com.bayun_module.BayunCore;
+import com.bayun.stubs.AddMemberErrObject;
+// BayunCore removed - using new BayunSDK API
+import com.bayunsystems.bayunsdk.BayunSDK;
+import com.bayunsystems.bayunsdk.BayunGroupDetails;
+import com.bayunsystems.bayunsdk.BayunGroupParticipant;
 import com.bayun.R;
-import com.bayun_module.GroupMember;
+import com.bayun.stubs.GroupMember;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
@@ -81,7 +98,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
     private Handler.Callback addGroupMemberSuccessCallback = new Handler.Callback() {
         @Override
         public boolean handleMessage(Message message) {
-            runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+            runOnUiThread(() -> Utility.hideLoadingOverlay(progressBar));
             Utility.displayToast("Member Added.", Toast.LENGTH_LONG);
 
             return false;
@@ -94,8 +111,11 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
     private Handler.Callback removeMemberSuccessCallback = new Handler.Callback() {
         @Override
         public boolean handleMessage(Message message) {
-            runOnUiThread(() -> progressBar.setVisibility(View.GONE));
-            Utility.displayToast("Member Removed.", Toast.LENGTH_LONG);
+            runOnUiThread(() -> {
+                Utility.hideLoadingOverlay(progressBar);
+                android.util.Log.i("BayunS3-GroupOptions", "removeMemberFromGroup:success");
+                Utility.messageAlertForCertainDuration(ViewGroupActivity.this, "Member Removed.");
+            });
 
             return false;
         }
@@ -105,7 +125,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
     private Handler.Callback leaveGroupSuccessCallback = new Handler.Callback() {
         @Override
         public boolean handleMessage(Message message) {
-            runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+            runOnUiThread(() -> Utility.hideLoadingOverlay(progressBar));
             Utility.displayToast("Group Left.", Toast.LENGTH_LONG);
             startActivity(new Intent(ViewGroupActivity.this, GroupsListActivity.class));
 
@@ -118,8 +138,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_group);
         groupId = SecureTransferUtility.getGroupId();
-        bucketName = "bayun-group-" + groupId;
-        bucketName = bucketName.toLowerCase();
+        bucketName = Utility.sanitizeS3BucketName("bayun-group-" + groupId);
 
         setUpViews();
 
@@ -177,7 +196,6 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      */
     private void setUpViews() {
         progressBar = findViewById(R.id.progressBar);
-        progressBar.setVisibility(View.VISIBLE);
         Toolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle("");
          groupName = getIntent().getStringExtra(Constants.SHARED_PREFERENCES_GROUP_NAME);
@@ -190,7 +208,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         swipeRefreshLayout.setOnRefreshListener(this);
         emptyView = findViewById(R.id.empty_view);
-        filesAdapter = new FilesAdapter(getInstance().fileList());
+        filesAdapter = new FilesAdapter(new ArrayList<>());
         recyclerView = findViewById(R.id.files_recycler_view);
         recyclerView.setHasFixedSize(true);
         RecyclerView.LayoutManager layoutManager = new LinearLayoutManager(this);
@@ -216,7 +234,9 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
                     @Override
                     public void onLongItemClick(View view, int position) {
                         if (Utility.isNetworkAvailable()) {
-                            if (BayunCore.isEmployeeActive())
+                            // Check if session exists (equivalent to isEmployeeActive)
+                            String sessionId = BayunSDK.Companion.getInstance().getSessionId();
+                            if (sessionId != null && !sessionId.isEmpty())
                                 deleteListItemDialog(position);
                             else {
                                 Utility.displayToast(Constants.ERROR_USER_INACTIVE, Toast.LENGTH_LONG);
@@ -264,29 +284,46 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      * shows dialog for available group options
      */
     private void showGroupOptionsDialog() {
-        final CharSequence sequences[] = new CharSequence[]{"Upload", "Group Members", "Add Member",
-                "Remove Member", "Leave Group"};
+        // CF-27: participants / member id terminology (not Employee / Group Members).
+        final CharSequence sequences[] = new CharSequence[]{"Upload", "Group Participants", "Add Participant",
+                "Remove Participant", "Leave Group"};
         AlertDialog.Builder builder = new AlertDialog.Builder(this, AlertDialog.THEME_HOLO_LIGHT);
         builder.setTitle("Options");
         builder.setItems(sequences, (dialog, which) -> {
             if (sequences[which].equals("Upload")) {
                 showUploadFileDialog();
             }
-            else if (sequences[which].equals("Group Members")) {
+            else if (sequences[which].equals("Group Participants")) {
                 Intent intent = new Intent(ViewGroupActivity.this, GroupMembersActivity.class);;
                 startActivity(intent);
             }
-            else if (sequences[which].equals("Add Member")) {
+            else if (sequences[which].equals("Add Participant")) {
 
                 showAddMemberDialog();
             }
-            else if (sequences[which].equals("Remove Member")) {
+            else if (sequences[which].equals("Remove Participant")) {
                 showRemoveMemberDialog();
             }
             else if (sequences[which].equals("Leave Group")) {
                 DialogInterface.OnClickListener positiveCallBack = (dialog1, which1) -> {
-                    BayunApplication.bayunCore.leaveGroup(groupId, leaveGroupSuccessCallback,
-                            Utility.getDefaultFailureCallback(ViewGroupActivity.this, progressBar));
+                    Utility.showLoadingOverlay(progressBar);
+                    BayunSDK.Companion.getInstance().leaveGroup(
+                            groupId,
+                            () -> {
+                                android.util.Log.i("BayunS3-GroupOptions", "leaveGroup:success");
+                                leaveGroupSuccessCallback.handleMessage(null);
+                                return kotlin.Unit.INSTANCE;
+                            },
+                            error -> {
+                                runOnUiThread(() -> {
+                                    Utility.hideLoadingOverlay(progressBar);
+                                    String msg = error != null && !error.isEmpty() ? error : "Failed to leave group";
+                                    android.util.Log.i("BayunS3-GroupOptions", "leaveGroup:error:" + msg);
+                                    Utility.messageAlertForCertainDuration(ViewGroupActivity.this, msg);
+                                });
+                                return kotlin.Unit.INSTANCE;
+                            }
+                    );
                 };
                 Utility.decisionAlert(this, null, "Are you sure you want to leave the group?", "Yes",
                         "Cancel", positiveCallBack, null);
@@ -296,35 +333,433 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
     }
 
     /**
-     * shows dialog to add a member to group
+     * Org name for group member actions. Prefer C++ session storage over TinyDB, which can remain the
+     * default {@link Constants#COMPANY_NAME} ("Bayun") on remember-me login.
      */
-    private void showAddMemberDialog() {
+    private String resolveSessionOrgName() {
+        BayunSDK sdk = BayunSDK.Companion.getInstance();
+        String sessionId = sdk.getSessionId();
+        if (sessionId != null && !sessionId.isEmpty()) {
+            String fromSdk = sdk.getValueFromStorage("orgName", sessionId);
+            if (fromSdk != null && !fromSdk.trim().isEmpty()) {
+                return fromSdk.trim();
+            }
+        }
+        String fromPrefs = BayunApplication.tinyDB.getString(Constants.SHARED_PREFERENCES_COMPANY_NAME);
+        if (fromPrefs != null && !fromPrefs.trim().isEmpty()
+                && !Constants.COMPANY_NAME.equalsIgnoreCase(fromPrefs.trim())) {
+            return fromPrefs.trim();
+        }
+        return fromPrefs != null ? fromPrefs.trim() : "";
+    }
+
+    /**
+     * Resolves org + member id for add/remove. Email-shaped ids carry their own org domain; plain ids
+     * use the current session org.
+     */
+    private String[] resolveMemberCredentials(String rawMemberInput, String selectedOrgName) {
+        String trimmed = rawMemberInput != null ? rawMemberInput.trim() : "";
+        if (trimmed.isEmpty()) {
+            return new String[] { "", "" };
+        }
+        if (trimmed.contains("@")) {
+            BayunEmailOrgExtract.Result extracted = BayunEmailOrgExtract.fromEmail(trimmed);
+            return new String[] { extracted.orgName, extracted.orgMemberId };
+        }
+        String orgName = selectedOrgName != null && !selectedOrgName.trim().isEmpty()
+                ? selectedOrgName.trim()
+                : resolveSessionOrgName();
+        return new String[] {
+                orgName.toLowerCase(Locale.US),
+                trimmed.toLowerCase(Locale.US),
+        };
+    }
+
+    /**
+     * Searchable member picker dialog (Admin-style). For add: org members not already in group.
+     * For remove: current group participants. Manual ID entry still works via search field.
+     */
+    private interface MemberPickerSelectionListener {
+        void onMemberSelected(String orgName, String orgMemberId);
+    }
+
+    private static final class MemberPickerItem {
+        final String orgName;
+        final String orgMemberId;
+        final String displayLabel;
+
+        MemberPickerItem(String orgName, String orgMemberId, String displayLabel) {
+            this.orgName = orgName;
+            this.orgMemberId = orgMemberId;
+            this.displayLabel = displayLabel;
+        }
+
+        @Override
+        public String toString() {
+            return displayLabel;
+        }
+    }
+
+    private void showMemberPickerDialog(String title, boolean forRemove, MemberPickerSelectionListener listener) {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.spinner_dialog_layout);
+        dialog.setContentView(R.layout.member_picker_dialog_layout);
 
-        ((TextView)dialog.findViewById(R.id.dialog_title)).setText("Add Member");
-        ((EditText)dialog.findViewById(R.id.dialog_group_name))
-                .setText(BayunApplication.tinyDB.getString(Constants.SHARED_PREFERENCES_COMPANY_NAME));
-        dialog.findViewById(R.id.dialog_group_name).requestFocus();
-        ((EditText)dialog.findViewById(R.id.dialog_employee_id)).setHint("Member EmployeeId");
-        dialog.findViewById(R.id.dialog_spinner).setVisibility(View.GONE);
+        String orgName = resolveSessionOrgName();
+        ((TextView) dialog.findViewById(R.id.dialog_title)).setText(title);
+        EditText orgField = dialog.findViewById(R.id.dialog_group_name);
+        orgField.setText(orgName);
+        EditText searchField = dialog.findViewById(R.id.dialog_employee_id);
+        searchField.setHint(forRemove ? "Search participant by Member Id" : "Search by Member Id or email");
+        TextView listStatus = dialog.findViewById(R.id.dialog_member_list_status);
+        ListView memberList = dialog.findViewById(R.id.dialog_member_list);
+
+        List<MemberPickerItem> allItems = new ArrayList<>();
+        List<MemberPickerItem> filteredItems = new ArrayList<>();
+        ArrayAdapter<MemberPickerItem> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_list_item_1,
+                filteredItems
+        );
+        memberList.setAdapter(adapter);
+
+        Runnable refreshFilteredList = () -> {
+            String query = searchField.getText().toString().trim().toLowerCase(Locale.US);
+            filteredItems.clear();
+            int limit = query.isEmpty() ? 8 : 20;
+            for (MemberPickerItem item : allItems) {
+                if (query.isEmpty()
+                        || item.orgMemberId.toLowerCase(Locale.US).contains(query)
+                        || item.displayLabel.toLowerCase(Locale.US).contains(query)) {
+                    filteredItems.add(item);
+                    if (filteredItems.size() >= limit) {
+                        break;
+                    }
+                }
+            }
+            adapter.notifyDataSetChanged();
+            if (allItems.isEmpty()) {
+                listStatus.setVisibility(View.VISIBLE);
+            } else if (filteredItems.isEmpty()) {
+                listStatus.setText("No matching members");
+                listStatus.setVisibility(View.VISIBLE);
+            } else {
+                listStatus.setVisibility(View.GONE);
+            }
+        };
+
+        searchField.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                refreshFilteredList.run();
+            }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+
+        memberList.setOnItemClickListener((parent, view, position, id) -> {
+            MemberPickerItem item = filteredItems.get(position);
+            searchField.setText(item.orgMemberId);
+            orgField.setText(item.orgName);
+            listStatus.setVisibility(View.GONE);
+        });
+
+        listStatus.setVisibility(View.VISIBLE);
+        listStatus.setText("Loading members...");
+
+        if (forRemove) {
+            BayunSDK.Companion.getInstance().getGroupById(
+                    groupId,
+                    details -> {
+                        allItems.clear();
+                        if (details != null && details.getGroupParticipants() != null) {
+                            for (BayunGroupParticipant participant : details.getGroupParticipants()) {
+                                String memberOrg = participant.getOrgName() != null
+                                        ? participant.getOrgName().trim()
+                                        : orgName;
+                                String memberId = participant.getOrgMemberId() != null
+                                        ? participant.getOrgMemberId().trim()
+                                        : "";
+                                if (!memberId.isEmpty()) {
+                                    allItems.add(new MemberPickerItem(
+                                            memberOrg,
+                                            memberId,
+                                            memberId
+                                    ));
+                                }
+                            }
+                        }
+                        runOnUiThread(() -> {
+                            if (allItems.isEmpty()) {
+                                listStatus.setText("No members in this group");
+                            }
+                            refreshFilteredList.run();
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    },
+                    error -> {
+                        runOnUiThread(() -> {
+                            listStatus.setText("Could not load group members. Enter member ID manually.");
+                            listStatus.setVisibility(View.VISIBLE);
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    }
+            );
+        } else {
+            loadAddMemberCandidates(allItems, orgName, listStatus, refreshFilteredList);
+        }
 
         dialog.findViewById(R.id.cancel_action).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.ok_action).setOnClickListener(v -> {
-            String companyEmployeeId = ((EditText) dialog.findViewById(R.id.dialog_employee_id))
-                    .getText().toString();
-            String companyName = ((EditText)dialog.findViewById(R.id.dialog_group_name)).getText()
-                    .toString();
-            progressBar.setVisibility(View.VISIBLE);
-            GroupMember groupMember = new GroupMember();
-            groupMember.companyEmployeeId = companyEmployeeId;
-            groupMember.companyName = companyName;
-           BayunApplication.bayunCore.addInGroup(groupId, groupMember,addGroupMemberSuccessCallback,
-                    Utility.getDefaultFailureCallback(ViewGroupActivity.this, progressBar));
+            String[] credentials = resolveMemberCredentials(
+                    searchField.getText().toString(),
+                    orgField.getText().toString()
+            );
+            String companyName = credentials[0];
+            String companyEmployeeId = credentials[1];
+            if (companyName.isEmpty() || companyEmployeeId.isEmpty()) {
+                Utility.displayToast("Please select or enter a member ID.", Toast.LENGTH_LONG);
+                return;
+            }
+            android.util.Log.i(
+                    "BayunS3-GroupOptions",
+                    "memberPicker:submit org=" + companyName + " member=" + companyEmployeeId
+            );
+            listener.onMemberSelected(companyName, companyEmployeeId);
             dialog.dismiss();
         });
         dialog.show();
+        searchField.requestFocus();
+    }
+
+    private static final class OrgMemberCandidate {
+        final String orgMemberId;
+        final String linkedUserId;
+
+        OrgMemberCandidate(String orgMemberId, String linkedUserId) {
+            this.orgMemberId = orgMemberId;
+            this.linkedUserId = linkedUserId;
+        }
+    }
+
+    private void loadAddMemberCandidates(
+            List<MemberPickerItem> allItems,
+            String orgName,
+            TextView listStatus,
+            Runnable refreshFilteredList
+    ) {
+        BayunSDK.Companion.getInstance().getGroupById(
+                groupId,
+                details -> {
+                    Set<String> existing = new HashSet<>();
+                    if (details != null && details.getGroupParticipants() != null) {
+                        for (BayunGroupParticipant participant : details.getGroupParticipants()) {
+                            String memberId = participant.getOrgMemberId() != null
+                                    ? participant.getOrgMemberId().trim().toLowerCase(Locale.US)
+                                    : "";
+                            String memberOrg = participant.getOrgName() != null
+                                    ? participant.getOrgName().trim().toLowerCase(Locale.US)
+                                    : "";
+                            existing.add(memberOrg + "|" + memberId);
+                        }
+                    }
+                    fetchOrgMembersFromLms(existing, orgName, allItems, listStatus, refreshFilteredList);
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    fetchOrgMembersFromLms(new HashSet<>(), orgName, allItems, listStatus, refreshFilteredList);
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
+    }
+
+    private void fetchOrgMembersFromLms(
+            Set<String> existingInGroup,
+            String defaultOrgName,
+            List<MemberPickerItem> allItems,
+            TextView listStatus,
+            Runnable refreshFilteredList
+    ) {
+        new Thread(() -> {
+            try {
+                List<OrgMemberCandidate> members = fetchOrgMembersSync();
+                runOnUiThread(() -> {
+                    allItems.clear();
+                    for (OrgMemberCandidate member : members) {
+                        String memberId = member.orgMemberId != null ? member.orgMemberId.trim() : "";
+                        if (memberId.isEmpty()) {
+                            continue;
+                        }
+                        String memberOrg = defaultOrgName != null ? defaultOrgName.trim() : "";
+                        String key = memberOrg.toLowerCase(Locale.US) + "|" + memberId.toLowerCase(Locale.US);
+                        if (existingInGroup.contains(key)) {
+                            continue;
+                        }
+                        String label = memberId;
+                        if (member.linkedUserId != null && !member.linkedUserId.isEmpty()
+                                && !member.linkedUserId.equalsIgnoreCase(memberId)) {
+                            label = memberId + " (" + member.linkedUserId + ")";
+                        }
+                        allItems.add(new MemberPickerItem(memberOrg, memberId, label));
+                    }
+                    if (allItems.isEmpty()) {
+                        listStatus.setText("No members available to add. Enter member ID manually.");
+                        listStatus.setVisibility(View.VISIBLE);
+                    }
+                    refreshFilteredList.run();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    listStatus.setText("Member list unavailable. Enter member ID manually.");
+                    listStatus.setVisibility(View.VISIBLE);
+                    android.util.Log.i("BayunS3-GroupOptions", "fetchOrgMembers:error:" + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private List<OrgMemberCandidate> fetchOrgMembersSync() throws Exception {
+        BayunSDK sdk = BayunSDK.Companion.getInstance();
+        String base = sdk.getBaseURL();
+        if (base == null || base.trim().isEmpty()) {
+            throw new IllegalStateException("Base URL not configured");
+        }
+        String authToken = sdk.getLMSAuthToken();
+        if (authToken == null || authToken.trim().isEmpty()) {
+            throw new IllegalStateException("Not authenticated");
+        }
+        String normalizedBase = base.trim();
+        if (normalizedBase.endsWith("/")) {
+            normalizedBase = normalizedBase.substring(0, normalizedBase.length() - 1);
+        }
+        URL url = new URL(normalizedBase + "/lms/admin/getAllMembers");
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(30_000);
+        conn.setReadTimeout(30_000);
+        conn.setRequestProperty("Cookie", "auth_token=" + authToken);
+        String appId = sdk.getAppId();
+        if (appId != null && !appId.trim().isEmpty()) {
+            conn.setRequestProperty("application_id", appId);
+        }
+        int code = conn.getResponseCode();
+        java.io.InputStream stream = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder body = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+            }
+        }
+        conn.disconnect();
+        if (code < 200 || code >= 300) {
+            throw new IllegalStateException("HTTP " + code);
+        }
+        List<OrgMemberCandidate> members = new ArrayList<>();
+        JSONArray arr = new JSONArray(body.toString());
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj == null) {
+                continue;
+            }
+            String orgMemberId = obj.optString("orgMemberId", "").trim();
+            if (orgMemberId.isEmpty()) {
+                continue;
+            }
+            members.add(new OrgMemberCandidate(orgMemberId, obj.optString("linkedUserId", "")));
+        }
+        return members;
+    }
+
+    /**
+     * shows dialog to add a member to group
+     */
+    private void showAddMemberDialog() {
+        showMemberPickerDialog("Add Participant", false, (companyName, companyEmployeeId) -> {
+            Utility.showLoadingOverlay(progressBar);
+            submitAddMemberRequest(null, companyName, companyEmployeeId);
+        });
+    }
+
+    private void submitAddMemberRequest(Dialog dialog, String companyName, String companyEmployeeId) {
+        BayunSDK.Companion.getInstance().getGroupById(
+                groupId,
+                details -> {
+                    if (isMemberInGroup(details, companyName, companyEmployeeId)) {
+                        runOnUiThread(() -> {
+                            Utility.hideLoadingOverlay(progressBar);
+                            if (dialog != null) {
+                                dialog.dismiss();
+                            }
+                            Utility.messageAlertForCertainDuration(
+                                    ViewGroupActivity.this,
+                                    "This member is already in the group. Open Group Members to verify."
+                            );
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    }
+                    invokeAddMemberToGroup(dialog, companyName, companyEmployeeId);
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    // If member list cannot be loaded, still attempt add (server is source of truth).
+                    invokeAddMemberToGroup(dialog, companyName, companyEmployeeId);
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
+    }
+
+    private boolean isMemberInGroup(BayunGroupDetails details, String companyName, String companyEmployeeId) {
+        if (details == null || details.getGroupParticipants() == null) {
+            return false;
+        }
+        for (BayunGroupParticipant participant : details.getGroupParticipants()) {
+            String memberId = participant.getOrgMemberId() != null
+                    ? participant.getOrgMemberId().trim().toLowerCase(Locale.US)
+                    : "";
+            String orgName = participant.getOrgName() != null
+                    ? participant.getOrgName().trim().toLowerCase(Locale.US)
+                    : "";
+            if (companyEmployeeId.equals(memberId) && companyName.equals(orgName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void invokeAddMemberToGroup(Dialog dialog, String companyName, String companyEmployeeId) {
+        BayunSDK.Companion.getInstance().addMemberToGroup(
+                groupId,
+                companyName,
+                companyEmployeeId,
+                () -> {
+                    runOnUiThread(() -> {
+                        Utility.hideLoadingOverlay(progressBar);
+                        if (dialog != null) {
+                            dialog.dismiss();
+                        }
+                        android.util.Log.i("BayunS3-GroupOptions", "addMemberToGroup:success");
+                        Utility.messageAlertForCertainDuration(ViewGroupActivity.this, "Member Added.");
+                    });
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    runOnUiThread(() -> {
+                        Utility.hideLoadingOverlay(progressBar);
+                        if (dialog != null) {
+                            dialog.dismiss();
+                        }
+                        String msg = error != null && !error.isEmpty() ? error : "Failed to add member";
+                        if (msg.toLowerCase(Locale.US).contains("already exists")) {
+                            msg = "This member is already in the group. Open Group Members to verify.";
+                        }
+                        android.util.Log.i("BayunS3-GroupOptions", "addMemberToGroup:error:" + msg);
+                        Utility.messageAlertForCertainDuration(ViewGroupActivity.this, msg);
+                    });
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
     }
 
 
@@ -332,34 +767,33 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      * shows dialog to remove a member from the group
      */
     private void showRemoveMemberDialog() {
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.spinner_dialog_layout);
-
-        ((TextView)dialog.findViewById(R.id.dialog_title)).setText("Remove Member");
-        ((EditText)dialog.findViewById(R.id.dialog_group_name))
-                .setText(BayunApplication.tinyDB.getString(Constants.SHARED_PREFERENCES_COMPANY_NAME));
-        dialog.findViewById(R.id.dialog_group_name).requestFocus();
-        ((EditText)dialog.findViewById(R.id.dialog_employee_id)).setHint("Member EmployeeId");
-        dialog.findViewById(R.id.dialog_spinner).setVisibility(View.GONE);
-
-        dialog.findViewById(R.id.cancel_action).setOnClickListener(v -> dialog.dismiss());
-        dialog.findViewById(R.id.ok_action).setOnClickListener(v -> {
-            String companyEmployeeId = ((EditText) dialog.findViewById(R.id.dialog_employee_id))
-                    .getText().toString();
-            String companyName = ((EditText)dialog.findViewById(R.id.dialog_group_name)).getText()
-                    .toString();
-            progressBar.setVisibility(View.VISIBLE);
-
+        showMemberPickerDialog("Remove Participant", true, (companyName, companyEmployeeId) -> {
+            Utility.showLoadingOverlay(progressBar);
             GroupMember groupMember = new GroupMember();
             groupMember.companyEmployeeId = companyEmployeeId;
             groupMember.companyName = companyName;
-            BayunApplication.bayunCore.removeFromGroup(groupId, groupMember,removeMemberSuccessCallback,
-                    Utility.getDefaultFailureCallback(ViewGroupActivity.this, progressBar));
-            dialog.dismiss();
-
+            BayunSDK.Companion.getInstance().removeMemberFromGroup(
+                    groupId,
+                    groupMember.companyName,
+                    groupMember.companyEmployeeId,
+                    () -> {
+                        removeMemberSuccessCallback.handleMessage(null);
+                        runOnUiThread(() -> {
+                            android.util.Log.i("BayunS3-GroupOptions", "removeMemberFromGroup:success");
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    },
+                    error -> {
+                        runOnUiThread(() -> {
+                            Utility.hideLoadingOverlay(progressBar);
+                            String msg = error != null && !error.isEmpty() ? error : "Failed to remove member";
+                            android.util.Log.i("BayunS3-GroupOptions", "removeMemberFromGroup:error:" + msg);
+                            Utility.messageAlertForCertainDuration(ViewGroupActivity.this, msg);
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    }
+            );
         });
-        dialog.show();
     }
 
     /**
@@ -422,7 +856,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
     public void getListFromS3Bucket() {
         runOnUiThread(() -> {
             if (Utility.isNetworkAvailable()) {
-                progressBar.setVisibility(View.VISIBLE);
+                Utility.showLoadingOverlay(progressBar);
                 getInstance().getListOfObjects(bucketName);
             } else {
                 Utility.messageAlertForCertainDuration(ViewGroupActivity.this, Constants.ERROR_INTERNET_OFFLINE);
@@ -435,20 +869,24 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      * Sets adapter data in recycler view.
      */
     public void setListView() {
-        recyclerView.setVisibility(View.VISIBLE);
-        emptyView.setVisibility(View.GONE);
-        new Handler(Looper.getMainLooper()).post(() -> filesAdapter.notifyDataSetChanged());
-        if (getInstance().fileList().size() == Constants.LIST_SIZE_EMPTY) {
-            setEmptyView();
-        }
+        runOnUiThread(() -> {
+            recyclerView.setVisibility(View.VISIBLE);
+            emptyView.setVisibility(View.GONE);
+            filesAdapter.notifyDataSetChanged();
+            if (getInstance().fileList().size() == Constants.LIST_SIZE_EMPTY) {
+                setEmptyView();
+            }
+        });
     }
 
     /**
      * Sets empty view.
      */
     public void setEmptyView() {
-        recyclerView.setVisibility(View.GONE);
-        emptyView.setVisibility(View.VISIBLE);
+        runOnUiThread(() -> {
+            recyclerView.setVisibility(View.GONE);
+            emptyView.setVisibility(View.VISIBLE);
+        });
     }
 
     /**
@@ -459,6 +897,10 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      */
     @Override
     public void didReceivedNotification(int id, Object... args) {
+        runOnUiThread(() -> handleNotification(id, args));
+    }
+
+    private void handleNotification(int id, Object... args) {
         if (id == NotificationCenter.S3_BUCKET_ADD_NEW_FILE) {
             getListFromS3Bucket();
         } else if (id == NotificationCenter.AWS_DOWNLOAD_LIST) {
@@ -486,7 +928,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
      * Dismiss dialog.
      */
     public void dismissDialog() {
-        runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+        runOnUiThread(() -> Utility.hideLoadingOverlay(progressBar));
     }
 
     /**
@@ -552,7 +994,7 @@ public class ViewGroupActivity extends AppCompatActivity implements SwipeRefresh
                         try {
                             // Get the file path from the URI
                             final String path = FileUtils.getPath(this, uri);
-                            runOnUiThread(() -> progressBar.setVisibility(View.VISIBLE));
+                            runOnUiThread(() -> Utility.showLoadingOverlay(progressBar));
                             if (!path.isEmpty()) {
                                 File file = new File(path);
                                 copyFile(path, file.getName());

@@ -9,11 +9,24 @@
     <color name="transparent">#00000000</color>
 
     <!-- basic colors -->
-    <color name="background">#006790</color>
+    <color name="background">#0f6e7a</color>
+    <color name="bayun_teal_dark">#0a535c</color>
+    <color name="bayun_page_bg">#f3f7f9</color>
+    <color name="bayun_muted">#5f7383</color>
+    <color name="bayun_line">#d5e0e7</color>
+    <color name="bayun_topbar_bg">#D9FFFFFF</color>
+    <color name="bayun_nav_active_bg">#eef8fa</color>
+    <color name="bayun_avatar_bg">#cfe8ec</color>
+    <color name="bayun_live">#1f8f5f</color>
+    <color name="bayun_badge_live_bg">#e6f7ee</color>
+    <color name="bayun_badge_neutral_bg">#eef3f6</color>
+    <color name="bayun_call_bg">#0B1220</color>
+    <color name="bayun_call_panel">#0F1726</color>
+    <color name="bayun_ink">#12202b</color>
 
     <color name="toolbar_background">#404142</color>
     <color name="toolbar_items">#CBCBCB</color>
-    <color name="alert">#AC1600</color>
+    <color name="alert">#C23B2A</color>
     <color name="success">#37A51C</color>
     <color name="button_default">#329AD6</color>
     <color name="informative_message">#329AD6</color>
@@ -28,4 +41,15 @@
     <color name="grey_600">#303232</color>
     <color name="grey_700">#1D1E1E</color>
     <color name="progress_bar_bg">#80FFFFFF</color>
+    <color name="bayun_terracotta">#D24D33</color>
+    <color name="bayun_card_border">#D1DAE0</color>
+    <!-- Set org & member ID switch (enabled/disabled/checked states via bayun_switch_*_tint.xml) -->
+    <color name="bayun_switch_thumb_unchecked">#9E9E9E</color>
+    <color name="bayun_switch_thumb_checked">#006790</color>
+    <color name="bayun_switch_track_unchecked">#C7C7CD</color>
+    <color name="bayun_switch_track_checked">#80006790</color>
+    <color name="bayun_switch_thumb_disabled">#E0E0E0</color>
+    <color name="bayun_switch_track_disabled">#F0F0F0</color>
+    <!-- Required by Bayun AAR layouts when consumed as local AAR -->
+    <color name="design_default_color_on_primary">#FFFFFF</color>
 </resources>

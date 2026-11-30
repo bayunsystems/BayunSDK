@@ -147,8 +147,9 @@ public class CognitoHelper {
         signUpFieldsC2O.put("Phone number", "phone_number");
         signUpFieldsC2O.put("Phone number verified", "phone_number_verified");
         signUpFieldsC2O.put("Email verified", "email_verified");
-        signUpFieldsC2O.put("Email","email");
-        signUpFieldsC2O.put("Middle name","middle_name");
+        signUpFieldsC2O.put("Email", "email");
+        signUpFieldsC2O.put("Email Address", "email");
+        signUpFieldsC2O.put("Middle name", "middle_name");
 
         signUpFieldsO2C = new HashMap<String, String>();
         signUpFieldsO2C.put("given_name", "Given name");

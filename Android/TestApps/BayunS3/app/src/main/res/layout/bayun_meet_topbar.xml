@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/meet_topbar"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:background="@color/bayun_topbar_bg"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+
+    <TextView
+        android:id="@+id/meet_topbar_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:alpha="0.35"
+        android:text="☰"
+        android:textColor="@color/bayun_ink"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/meet_topbar_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="8dp"
+        android:layout_toEndOf="@id/meet_topbar_menu"
+        android:text="@string/meet_tab_meetings"
+        android:textColor="@color/bayun_ink"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/meet_topbar_account_button"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:background="@drawable/bayun_account_chip"
+        android:clickable="true"
+        android:contentDescription="@string/meet_accounts_menu"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/meet_topbar_avatar"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bayun_avatar_circle"
+            android:gravity="center"
+            android:text="BM"
+            android:textColor="@color/bayun_teal_dark"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/bayun_ic_chevron_down" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/meet_topbar_bell"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="10dp"
+        android:layout_toStartOf="@id/meet_topbar_account_button"
+        android:background="@drawable/bayun_icon_circle"
+        android:gravity="center"
+        android:text="🔔"
+        android:textSize="16sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_alignParentBottom="true"
+        android:background="@color/bayun_line" />
+</RelativeLayout>

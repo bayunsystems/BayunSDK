@@ -3,17 +3,23 @@
 //  BayunS3
 //
 //  Created by Preeti Gaur on 27/06/16.
-//  Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  Copyright © 2016 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "AppDelegate.h"
 #import "ListFilesViewController.h"
+#import "BayunMeetShellViewController.h"
 #import <Reachability/Reachability.h>
 #import "AWSS3/AWSS3TransferUtility.h"
 #import <AWSCore/AWSCore.h>
 #import "AWSCognitoIdentityUserPool.h"
 #import "SecureAuthentication.h"
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
+#import <BayunSDK/BayunSessionCoordinator.h>
+#import <BayunSDK/BayunSdkPrefs.h>
+#import "Constants.h"
+#import "BayunAppCredentials.h"
+#import "BayunAccountRegistry.h"
 
 @interface AppDelegate ()
 
@@ -78,15 +84,117 @@
   
     [AWSS3TransferUtility registerS3TransferUtilityWithConfiguration:awsServiceConfiguration transferUtilityConfiguration:tuConfig forKey:@"UserPool"];
 
-    [SecureAuthentication sharedInstance].companyName = kDefaultCompanyName;
-    [SecureAuthentication sharedInstance].appId =  kBayunAppId;
-    [SecureAuthentication sharedInstance].appSecret = kBayunAppSecret;
-    [SecureAuthentication sharedInstance].appSalt = kBayunApplicationSalt;
+    [SecureAuthentication sharedInstance].companyName = kDefaultOrgName;
+    NSString *resolvedAppId = [BayunAppCredentials resolvedAppId];
+    NSString *resolvedAppSecret = [BayunAppCredentials resolvedAppSecret];
+    [SecureAuthentication sharedInstance].appId = resolvedAppId;
+    [SecureAuthentication sharedInstance].appSecret = resolvedAppSecret;
   
-  if(![[NSUserDefaults standardUserDefaults] boolForKey:kIsUserLoggedIn]) {
+    // Initialize new Bayun SDK (honors pre-login App Id / Secret overrides)
+    [BayunSDK initializeWithAppId:resolvedAppId
+                         appSecret:resolvedAppSecret
+                           baseURL:kBayunBaseURL
+              bayunServerPublicKey:kBayunServerKey
+                        completion:^(BayunSDK *sdk) {
+        NSLog(@"Bayun SDK initialized successfully");
+        
+        // Restore sessionId if user is already logged in (both flags required — avoids stale "logged in" after logout if one key was missed).
+        BOOL markedLoggedIn = [[NSUserDefaults standardUserDefaults] boolForKey:kIsUserLoggedIn];
+        NSString *savedSessionId = [[BayunSdkPrefs shared] stringForKey:@"BayunSessionId"];
+        BOOL keepSignedIn = [[NSUserDefaults standardUserDefaults] objectForKey:kBayunKeepMeSignedIn] == nil
+            ? YES
+            : [[NSUserDefaults standardUserDefaults] boolForKey:kBayunKeepMeSignedIn];
+        if (!keepSignedIn) {
+            if (savedSessionId.length > 0) {
+                [[BayunSdkPrefs shared] removeObjectForKey:@"BayunSessionId"];
+                [[BayunSdkPrefs shared] synchronize];
+            }
+            if (markedLoggedIn) {
+                NSLog(@"[AppDelegate] Clearing kIsUserLoggedIn: keep-me-signed-in is off");
+                [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kIsUserLoggedIn];
+                [[NSUserDefaults standardUserDefaults] synchronize];
+            }
+            markedLoggedIn = NO;
+            savedSessionId = nil;
+        }
+        if (markedLoggedIn && savedSessionId.length == 0) {
+            NSLog(@"[AppDelegate] Clearing kIsUserLoggedIn: marked logged in but no BayunSessionId");
+            [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kIsUserLoggedIn];
+            [[NSUserDefaults standardUserDefaults] synchronize];
+        } else if (markedLoggedIn && savedSessionId.length > 0) {
+            [BayunAccountRegistry migrateLegacySingleSessionIfNeeded];
+            NSString *active = [BayunAccountRegistry activeSessionId];
+            if (active.length > 0) {
+                savedSessionId = active;
+            }
+            [[BayunSDK sharedInstance] setSessionId:savedSessionId];
+            NSLog(@"[AppDelegate] Restored sessionId from BayunSdkPrefs: %@", savedSessionId);
+            // Prefer org name/member id from SDK (actual login org); fall back to legacy company keys.
+            NSString *orgName = [[BayunSDK sharedInstance] getValueFromStorage:@"orgName" sessionId:savedSessionId];
+            if (!orgName.length) orgName = [[BayunSDK sharedInstance] getValueFromStorage:@"companyName" sessionId:savedSessionId];
+            if (!orgName.length) orgName = [[BayunSDK sharedInstance] getValueFromStorage:@"CompanyName" sessionId:savedSessionId];
+            if (orgName.length) {
+                [[BayunSdkPrefs shared] setObject:orgName forKey:@"orgName"];
+                [[BayunSdkPrefs shared] setObject:orgName forKey:@"ORG_NAME"];
+                [[BayunSdkPrefs shared] setObject:orgName forKey:@"companyName"];
+                [[BayunSdkPrefs shared] synchronize];
+                NSLog(@"[AppDelegate] Restored orgName from SDK for Admin: %@", orgName);
+            }
+            NSString *orgMemberId = [[BayunSDK sharedInstance] getValueFromStorage:@"orgMemberId" sessionId:savedSessionId];
+            // Legacy company→org dual-write fallback only.
+            if (!orgMemberId.length) orgMemberId = [[BayunSDK sharedInstance] getValueFromStorage:@"companyEmployeeId" sessionId:savedSessionId];
+            if (!orgMemberId.length) {
+                NSString *existing = [[BayunSdkPrefs shared] stringForKey:@"orgMemberId"];
+                if (existing.length && [existing rangeOfCharacterFromSet:[NSCharacterSet letterCharacterSet]].location != NSNotFound
+                    && [existing rangeOfString:@"#"].location == NSNotFound) {
+                    orgMemberId = existing;
+                }
+            }
+            if (orgMemberId.length > 0
+                && [orgMemberId rangeOfString:@"#"].location == NSNotFound
+                && [orgMemberId rangeOfCharacterFromSet:[NSCharacterSet letterCharacterSet]].location != NSNotFound) {
+                [[BayunSdkPrefs shared] setObject:orgMemberId forKey:@"orgMemberId"];
+                [[BayunSdkPrefs shared] setObject:orgMemberId forKey:@"ORG_MEMBER_ID"];
+                [[BayunSdkPrefs shared] setObject:orgMemberId forKey:@"companyEmployeeId"]; // legacy dual-write
+                [[BayunSdkPrefs shared] synchronize];
+            }
+            [BayunSessionCoordinator prepareForAdminPortal];
+        }
+    }];
+  
+  if (![[NSUserDefaults standardUserDefaults] boolForKey:kIsUserLoggedIn]) {
     [self startPasswordAuthentication];
+  } else {
+    // Storyboard initial root is bare ListFiles (Admin/More, no bottom bar).
+    // Logged-in launches must use Meet shell like Android ListFileActivity.
+    [BayunMeetShellViewController installAsRootInWindow:self.window];
   }
     return YES;
+}
+
+- (void)startAddAccountAuthentication {
+    UIStoryboard *storyboard = [UIStoryboard storyboardWithName:@"Main" bundle:nil];
+    UINavigationController *nav = [storyboard instantiateViewControllerWithIdentifier:@"signinController"];
+    SignInViewController *signIn = nav.viewControllers.firstObject;
+    signIn.addingAccountMode = YES;
+    nav.modalPresentationStyle = UIModalPresentationFullScreen;
+    UIViewController *root = self.window.rootViewController;
+    while (root.presentedViewController) {
+        root = root.presentedViewController;
+    }
+    UIBarButtonItem *cancel = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
+                                                                            target:self
+                                                                            action:@selector(dismissAddAccount)];
+    signIn.navigationItem.leftBarButtonItem = cancel;
+    [root presentViewController:nav animated:YES completion:nil];
+}
+
+- (void)dismissAddAccount {
+    UIViewController *root = self.window.rootViewController;
+    while (root.presentedViewController) {
+        root = root.presentedViewController;
+    }
+    [root dismissViewControllerAnimated:YES completion:nil];
 }
 
 //set up password authentication ui to retrieve username and password from the user
@@ -103,14 +211,35 @@
     }
     
     dispatch_async(dispatch_get_main_queue(), ^{
+        [SVProgressHUD dismiss];
+        [self.signInViewController resetAuthUIAfterLogout];
         //rewind to login screen
         [self.navigationController popToRootViewControllerAnimated:NO];
-        
-        //display login screen if it isn't already visibile
+
+        // Prefer replacing Meet shell as root so Files preload / HUD cannot keep running under login.
+        if (self.window && self.window.rootViewController != self.navigationController) {
+            UIViewController *presented = self.window.rootViewController.presentedViewController;
+            if (presented) {
+                [self.window.rootViewController dismissViewControllerAnimated:NO completion:nil];
+            }
+            self.window.rootViewController = self.navigationController;
+            [self.window makeKeyAndVisible];
+            return;
+        }
+
+        //display login screen if it isn't already visible
         if(!(self.navigationController.isViewLoaded && self.navigationController.view.window))
         {
           self.navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
-            [self.window.rootViewController presentViewController:self.navigationController animated:YES completion:nil];
+          UIViewController *root = self.window.rootViewController;
+          // If Meet shell is root (or already presenting), present Sign In on the top-most VC.
+          while (root.presentedViewController) {
+            root = root.presentedViewController;
+          }
+          if (root == self.navigationController) {
+            return;
+          }
+          [root presentViewController:self.navigationController animated:YES completion:nil];
         }
     });
     return self.signInViewController;
@@ -131,7 +260,12 @@
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-    // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+    // If launch installed shell before window existed, or storyboard still shows bare ListFiles.
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:kIsUserLoggedIn]
+        && self.window
+        && ![self.window.rootViewController isKindOfClass:[BayunMeetShellViewController class]]) {
+        [BayunMeetShellViewController installAsRootInWindow:self.window];
+    }
 }
 
 - (void)applicationWillTerminate:(UIApplication *)application {

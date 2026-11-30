@@ -1,0 +1,52 @@
+package com.bayun.util;
+
+/**
+ * Error constants for Bayun SDK error messages
+ * These match the error strings returned by the SDK
+ */
+public class BayunErrorConstants {
+    public static final String ERROR_INVALID_CREDENTIALS = "ERROR_INVALID_CREDENTIALS";
+    public static final String ERROR_INVALID_PASSWORD = "ERROR_INVALID_PASSWORD";
+    public static final String ERROR_INVALID_PASSCODE = "ERROR_INVALID_PASSCODE";
+    /** Matches {@code BayunError} enum name from native SDK callbacks. */
+    public static final String BAYUN_ERROR_INVALID_PASSCODE = "BayunErrorInvalidPasscode";
+    public static final String ERROR_INVALID_PASSPHRASE = "ERROR_INVALID_PASSPHRASE";
+    public static final String ERROR_USER_INACTIVE = "ERROR_USER_INACTIVE";
+    public static final String ERROR_APP_NOT_LINKED = "ERROR_APP_NOT_LINKED";
+    public static final String ERROR_INVALID_APP_ID = "ERROR_INVALID_APP_ID";
+    public static final String ERROR_INVALID_COMPANY_NAME = "ERROR_INVALID_COMPANY_NAME";
+    public static final String ERROR_INVALID_GROUP_ID = "ERROR_INVALID_GROUP_ID";
+    public static final String ERROR_EMPLOYEE_DOESNT_EXIST = "ERROR_EMPLOYEE_DOESNT_EXIST";
+    public static final String ERROR_EMPLOYEE_DOESNT_BELONG_TO_GROUP = "ERROR_EMPLOYEE_DOESNT_BELONG_TO_GROUP";
+    public static final String ERROR_MEMBER_EXISTS_IN_GROUP = "ERROR_MEMBER_EXISTS_IN_GROUP";
+    public static final String ERROR_CANNOT_JOIN_PRIVATE_GROUP = "ERROR_CANNOT_JOIN_PRIVATE_GROUP";
+    public static final String ERROR_INTERNET_CONNECTION = "ERROR_INTERNET_CONNECTION";
+    public static final String ERROR_REQUEST_TIMEOUT = "ERROR_REQUEST_TIMEOUT";
+    public static final String ERROR_ACCESS_DENIED = "ERROR_ACCESS_DENIED";
+    public static final String ERROR_COULD_NOT_CONNECT_TO_SERVER = "ERROR_COULD_NOT_CONNECT_TO_SERVER";
+    public static final String ERROR_AUTHENTICATION_FAILED = "ERROR_AUTHENTICATION_FAILED";
+    public static final String ERROR_PASSPHRASE_CANNOT_BE_NULL = "ERROR_PASSPHRASE_CANNOT_BE_NULL";
+    public static final String ERROR_CREDENTIALS_CANNOT_BE_NULL = "ERROR_CREDENTIALS_CANNOT_BE_NULL";
+    public static final String ERROR_COMPANY_EMPLOYEE_ID_CANNOT_BE_NULL = "ERROR_COMPANY_EMPLOYEE_ID_CANNOT_BE_NULL";
+    public static final String ERROR_COMPANY_CANNOT_BE_NULL = "ERROR_COMPANY_CANNOT_BE_NULL";
+    public static final String ERROR_GROUP_ID_CANNOT_BE_NULL = "ERROR_GROUP_ID_CANNOT_BE_NULL";
+    public static final String ERROR_GROUP_TYPE_CANNOT_BE_NULL = "ERROR_GROUP_TYPE_CANNOT_BE_NULL";
+    public static final String ERROR_DEVICE_PASSCODE_NOT_SET = "ERROR_DEVICE_PASSCODE_NOT_SET";
+    public static final String ERROR_ENCRYPTION_FAILED = "ERROR_ENCRYPTION_FAILED";
+    public static final String ERROR_DECRYPTION_FAILED = "ERROR_DECRYPTION_FAILED";
+    public static final String ERROR_REAUTHENTICATION_NEEDED = "ERROR_REAUTHENTICATION_NEEDED";
+    public static final String ERROR_DEVICE_AUTHENTICATION_REQUIRED = "ERROR_DEVICE_AUTHENTICATION_REQUIRED";
+    public static final String ERROR_AT_LEAST_THREE_ANSWERS_REQUIRED = "ERROR_AT_LEAST_THREE_ANSWERS_REQUIRED";
+    public static final String ERROR_INCORRECT_ANSWERS = "ERROR_INCORRECT_ANSWERS";
+    public static final String ERROR_COMBINING_PARTS = "ERROR_COMBINING_PARTS";
+    public static final String ERROR_DUPLICATE_ENTRY_CREATED = "ERROR_DUPLICATE_ENTRY_CREATED";
+    public static final String ERROR_LINK_USER_ACCOUNT = "ERROR_LINK_USER_ACCOUNT";
+    public static final String ERROR_NO_USER_ACCOUNT_WITHOUT_PASSWORD = "ERROR_NO_USER_ACCOUNT_WITHOUT_PASSWORD";
+    public static final String ERROR_USER_PASSWORD_VERIFICATION_ENABLED = "ERROR_USER_PASSWORD_VERIFICATION_ENABLED";
+    public static final String ERROR_EMPLOYEE_ALREADY_EXISTS = "ERROR_EMPLOYEE_ALREADY_EXISTS";
+    public static final String ERROR_USER_ALREADY_EXISTS = "ERROR_USER_ALREADY_EXISTS";
+    public static final String ERROR_EMPLOYEE_APP_NOT_REGISTERED = "ERROR_EMPLOYEE_APP_NOT_REGISTERED";
+    public static final String BAYUN_ERROR_REGISTRATION_FAILED_EMPLOYEE_APP_IS_NOT_APPROVED = "BAYUN_ERROR_REGISTRATION_FAILED_EMPLOYEE_APP_IS_NOT_APPROVED";
+    public static final String ERROR_INVALID_APP_SECRET = "ERROR_INVALID_APP_SECRET";
+}
+

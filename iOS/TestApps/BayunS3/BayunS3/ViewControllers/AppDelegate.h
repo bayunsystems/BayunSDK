@@ -1,5 +1,5 @@
 //
-// Copyright 2023-2023 Amazon.com,
+// Copyright 2014-2016 Amazon.com,
 // Inc. or its affiliates. All Rights Reserved.
 //
 // Licensed under the Amazon Software License (the "License").
@@ -27,5 +27,12 @@
 @property(nonatomic,strong) SignInViewController* signInViewController;
 @property (nonatomic, assign) BOOL isNetworkReachable;
 
+/// Presents existing Sign In (login/register). Used after logout and on cold start when logged out.
+- (id<AWSCognitoIdentityPasswordAuthentication>)startPasswordAuthentication;
+
+/// Present Sign In to add another persistent account without logging out the current one (web “Add account”).
+- (void)startAddAccountAuthentication;
+
 @end
+
 

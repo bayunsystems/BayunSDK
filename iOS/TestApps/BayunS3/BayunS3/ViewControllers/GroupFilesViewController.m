@@ -3,7 +3,7 @@
 //  BayunS3
 //
 //  Created by Preeti Gaur on 03/04/17.
-//  Copyright © 2023 bayun. All rights reserved.
+//  Copyright © 2017 bayun. All rights reserved.
 //
 
 #import "GroupFilesViewController.h"
@@ -12,7 +12,7 @@
 #import <AWSS3/AWSS3Model.h>
 #import <AssetsLibrary/AssetsLibrary.h>
 #import <QuickLook/QuickLook.h>
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 #import "ALAlertBanner.h"
 #import "AWSManager.h"
 #import "AppDelegate.h"
@@ -20,6 +20,7 @@
 #import "DLAVAlertViewTheme.h"
 #import "DLAVAlertView.h"
 #import "GroupMembersViewController.h"
+#import "GroupMember.h"
 
 #import "SecureAWSS3TransferUtility.h"
 
@@ -151,9 +152,10 @@
     [self getS3BucketObjects];
     
   } failure:^(NSError *error) {
-    
-    [self endRefreshing];
-    [self showMessageForAWSError:error.code];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self endRefreshing];
+      [self showMessageForAWSError:error.code];
+    });
   }];
 }
 
@@ -245,31 +247,15 @@
       if ([companyName stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] &&
           [companyEmployeeId stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]) {
         
-        GroupMember *groupMember = [[GroupMember alloc] initWithCompanyName:companyName
-                                                          companyEmployeeId:companyEmployeeId];
+        // Group member functionality not yet implemented in C++ SDK
+        // TODO: Implement group member APIs in C++ SDK
+        GroupMember *groupMember = [[GroupMember alloc] init];
+        groupMember.companyName = companyName;
+        groupMember.companyEmployeeId = companyEmployeeId;
         if ([title isEqualToString:@"Add Member"]) {
-          
-          [[BayunCore sharedInstance] addInGroup:groupId
-                                     groupMember:groupMember
-                                         success:^(NSArray<AddMemberErrObject *> *errorObjects, NSString *addedMembersCount) {
-            if (![addedMembersCount isEqualToString:@"0"]) {
-              [SVProgressHUD showSuccessWithStatus:kMemberAddedSuccessfully];
-            } else {
-              if (errorObjects.count > 0) {
-                [SVProgressHUD showErrorWithStatus:errorObjects[0].errorMessage];
-              } else {
-                [SVProgressHUD showSuccessWithStatus:kErrorMsgSomethingWentWrong];
-              }
-            }
-          } failure:^(BayunError error) {
-            [self showMessagForError:error];
-          }];
+          [SVProgressHUD showInfoWithStatus:@"Add member is not available in this build."];
         } else if ([title isEqualToString:@"Remove Member"]) {
-          [[BayunCore sharedInstance] removeFromGroup:groupId groupMember:groupMember success:^{
-            [SVProgressHUD showSuccessWithStatus:kMemberRemovedSuccessfully];
-          } failure:^(BayunError error) {
-            [self showMessagForError:error];
-          }];
+          [SVProgressHUD showInfoWithStatus:@"Remove member is not available in this build."];
         }
       }
     }
@@ -284,14 +270,10 @@
   
   //Add Buttons
   
-  UIAlertAction* yesButton = [UIAlertAction actionWithTitle:@"Yes" style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
-    
-    [[BayunCore sharedInstance] leaveGroup:self.group.groupId success:^{
-      [self.navigationController popViewControllerAnimated:true];
-    } failure:^(BayunError error) {
-      [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-    }];
-    
+  UIAlertAction* yesButton = [UIAlertAction actionWithTitle:@"Yes"
+                                                     style:UIAlertActionStyleDefault
+                                                   handler:^(UIAlertAction * action) {
+    [SVProgressHUD showInfoWithStatus:@"Leave group is not available in this build."];
   }];
   
   UIAlertAction* noButton = [UIAlertAction
@@ -441,7 +423,7 @@
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle forRowAtIndexPath:(NSIndexPath *)indexPath {
   if (editingStyle == UITableViewCellEditingStyleDelete) {
-    if ([[BayunCore sharedInstance] isEmployeeActive]) {
+    if ([[BayunSDK sharedInstance] isEmployeeActive]) {
       self.indexPathOfRowToDelete = indexPath;
       AWSS3Object *s3Object = (AWSS3Object*)[self.s3BucketObjectArray objectAtIndex:indexPath.row];
       UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:@"Delete File"
@@ -449,7 +431,7 @@
                                                          delegate:self cancelButtonTitle:@"Cancel"
                                                 otherButtonTitles:@"OK",nil];
       [alertView show];
-    } else if ([BayunCore sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
+    } else if ([BayunSDK sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
       UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:@""
                                                           message:kErrorMsgFileDeletionFailed
                                                          delegate:self

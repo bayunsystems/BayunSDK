@@ -8,10 +8,14 @@ import android.widget.Toast;
 import com.amazonaws.AmazonClientException;
 import com.amazonaws.AmazonServiceException;
 import com.amazonaws.auth.AWSCredentials;
+import com.amazonaws.auth.CognitoCachingCredentialsProvider;
+import com.amazonaws.mobileconnectors.cognitoidentityprovider.CognitoUserPool;
+import com.amazonaws.mobileconnectors.cognitoidentityprovider.CognitoUserSession;
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferListener;
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferState;
 import com.amazonaws.regions.Region;
 import com.amazonaws.regions.Regions;
+import com.bayun.util.CognitoHelper;
 import com.amazonaws.services.s3.model.CreateBucketRequest;
 import com.amazonaws.services.s3.model.AmazonS3Exception;
 import com.amazonaws.services.s3.model.ListObjectsRequest;
@@ -25,7 +29,8 @@ import com.bayun.aws.model.FileInfo;
 import com.bayun.util.Constants;
 import com.bayun.util.Utility;
 import com.bayun.R;
-import com.bayun_module.util.BayunException;
+// BayunException removed - new SDK uses String error messages
+// Replace BayunException with Exception
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -33,6 +38,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -47,33 +53,84 @@ public class AWSS3Manager {
     private static volatile AWSS3Manager sharedInstance = null;
     private static SecureTransferUtility secureTransferUtility = null;
     private static SecureAmazonS3Client secureAWSS3Client = null;
+    private static volatile boolean s3ClientInitialized = false;
 
     public static AWSS3Manager getInstance() {
         AWSS3Manager localInstance = sharedInstance;
 
         if (localInstance == null) {
-            AWSCredentials credentialsProvider = new AWSCredentials() {
-                @Override
-                public String getAWSAccessKeyId() {
-                    return BayunApplication.appContext.getString(R.string.aws_access_key);
-                }
-
-                @Override
-                public String getAWSSecretKey() {
-                    return BayunApplication.appContext.getString(R.string.aws_secret_key);
-                }
-            };
             synchronized (AWSS3Manager.class) {
                 localInstance = sharedInstance;
                 if (localInstance == null) {
                     sharedInstance = localInstance = new AWSS3Manager();
-                    secureAWSS3Client = new SecureAmazonS3Client(credentialsProvider, BayunApplication.appContext);
-                    secureTransferUtility = new SecureTransferUtility(secureAWSS3Client, BayunApplication.appContext);
-                    sharedInstance.fileInfoList = new ArrayList<FileInfo>();
+                    sharedInstance.fileInfoList = new ArrayList<>();
                 }
             }
         }
         return sharedInstance;
+    }
+
+    /** Cognito + S3 client setup can block on network; call only from background threads. */
+    private static void ensureS3ClientInitialized() {
+        if (s3ClientInitialized) {
+            return;
+        }
+        synchronized (AWSS3Manager.class) {
+            if (s3ClientInitialized) {
+                return;
+            }
+            String identityPoolId = BayunApplication.appContext.getString(R.string.cognito_identity_pool_id);
+            CognitoCachingCredentialsProvider credentialsProvider = new CognitoCachingCredentialsProvider(
+                    BayunApplication.appContext,
+                    identityPoolId,
+                    Regions.US_WEST_2
+            );
+            secureAWSS3Client = new SecureAmazonS3Client(credentialsProvider, BayunApplication.appContext);
+            secureAWSS3Client.setRegion(Region.getRegion(Regions.US_WEST_2));
+            secureTransferUtility = new SecureTransferUtility(secureAWSS3Client, BayunApplication.appContext);
+            s3ClientInitialized = true;
+        }
+    }
+
+    /**
+     * DNS / transport failures (no internet, emulator without network, captive portal, etc.).
+     * Cognito Identity must be reachable before S3 temporary credentials work.
+     */
+    private static boolean isConnectivityOrDnsFailure(Throwable t) {
+        while (t != null) {
+            if (t instanceof UnknownHostException) {
+                return true;
+            }
+            String m = t.getMessage();
+            if (m != null) {
+                String l = m.toLowerCase();
+                if (l.contains("unable to resolve host")) {
+                    return true;
+                }
+                if (l.contains("failed to connect") || l.contains("connection refused")) {
+                    return true;
+                }
+                if (l.contains("network is unreachable")) {
+                    return true;
+                }
+                if (l.contains("timeout") || l.contains("timed out")) {
+                    return true;
+                }
+            }
+            t = t.getCause();
+        }
+        return false;
+    }
+
+    private static final class BucketEnsureResult {
+        final boolean success;
+        /** When false and this is true, UI should show offline/AWS unreachable (not generic S3 error). */
+        final boolean connectivityFailure;
+
+        BucketEnsureResult(boolean success, boolean connectivityFailure) {
+            this.success = success;
+            this.connectivityFailure = connectivityFailure;
+        }
     }
 
     /**
@@ -149,6 +206,7 @@ public class AWSS3Manager {
 
         @Override
         protected String doInBackground(Object... params) {
+            ensureS3ClientInitialized();
             final File file = (File) params[0];
             final String bucketName = (String) params[1];
 
@@ -191,7 +249,7 @@ public class AWSS3Manager {
 
             try {
                 secureTransferUtility.secureUpload(bucketName, file.getName(), file, transferListener);
-            } catch (final BayunException exception) {
+            } catch (final Exception exception) {
                 // in case of user is not active
                 Utility.RunOnUIThread(() -> {
                     Utility.showErrorMessage(exception.getMessage());
@@ -209,6 +267,7 @@ public class AWSS3Manager {
     private class DownloadFile extends AsyncTask<String, String, String> {
         @Override
         protected String doInBackground(String... params) {
+            ensureS3ClientInitialized();
             String fileName = params[0];
             final String bucketName = params[1];
             File file = null;
@@ -252,6 +311,7 @@ public class AWSS3Manager {
     private class deleteFileAsyncTask extends AsyncTask<String, String, String> {
         @Override
         protected String doInBackground(String... params) {
+            ensureS3ClientInitialized();
             try {
                 String fileName = params[0];
                 final String bucketName = params[1];
@@ -276,28 +336,31 @@ public class AWSS3Manager {
     /**
      * Create bucket on s3 server if not exist.
      */
-    private class createBucketAsyncTask extends AsyncTask<String, String, Boolean> {
+    private class createBucketAsyncTask extends AsyncTask<String, String, BucketEnsureResult> {
 
         @Override
-        protected Boolean doInBackground(String... params) {
-
-            Boolean isExist = false;
+        protected BucketEnsureResult doInBackground(String... params) {
+            ensureS3ClientInitialized();
             try {
                 String bucketName = params[0];
-                if (!(secureAWSS3Client.doesBucketExist(bucketName))) {
-                    // Note that CreateBucketRequest does not specify region. So bucket is
-                    // created in the region specified in the client.
-
-                   // final String region = "us-west-2";
-                    secureAWSS3Client.setEndpoint(String.format("s3-%s.amazonaws.com", "us-west-2"));
-                    secureAWSS3Client.setRegion(Region.getRegion(Regions.US_WEST_2));
-                  //  secureAWSS3Client.setRegion(Region.getRegion(Regions.US_WEST_2));
-                    secureAWSS3Client.createBucket(new CreateBucketRequest(
-                            bucketName));
-                    isExist = true;
-                } else {
-                    isExist = true;
+                if (bucketName == null || bucketName.trim().isEmpty()) {
+                    System.out.println("createBucketAsyncTask: empty bucket name");
+                    return new BucketEnsureResult(false, false);
                 }
+                // AWS rejects underscores; org names from WebRTC fixtures often include them.
+                bucketName = com.bayun.util.Utility.sanitizeS3BucketName(bucketName);
+                if (bucketName.isEmpty()) {
+                    System.out.println("createBucketAsyncTask: empty bucket name after sanitize");
+                    return new BucketEnsureResult(false, false);
+                }
+                // Ensure region is set before doesBucketExist (must match Identity Pool / bucket region).
+                secureAWSS3Client.setRegion(Region.getRegion(Regions.US_WEST_2));
+                if (!(secureAWSS3Client.doesBucketExist(bucketName))) {
+                    // CreateBucketRequest uses the region already configured on the client.
+                    secureAWSS3Client.createBucket(new CreateBucketRequest(bucketName));
+                    return new BucketEnsureResult(true, false);
+                }
+                return new BucketEnsureResult(true, false);
             } catch (AmazonServiceException ase) {
                 System.out.println("Caught an AmazonServiceException, which " +
                         "means your request made it " +
@@ -308,7 +371,7 @@ public class AWSS3Manager {
                 System.out.println("AWS Error Code:   " + ase.getErrorCode());
                 System.out.println("Error Type:       " + ase.getErrorType());
                 System.out.println("Request ID:       " + ase.getRequestId());
-                isExist = false;
+                return new BucketEnsureResult(false, isConnectivityOrDnsFailure(ase));
             } catch (AmazonClientException ace) {
                 System.out.println("Caught an AmazonClientException, which " +
                         "means the client encountered " +
@@ -316,18 +379,25 @@ public class AWSS3Manager {
                         "communicate with S3, " +
                         "such as not being able to access the network.");
                 System.out.println("Error Message: " + ace.getMessage());
-                isExist = false;
+                return new BucketEnsureResult(false, isConnectivityOrDnsFailure(ace));
+            } catch (IllegalArgumentException iae) {
+                // BucketNameUtils throws before the request (e.g. leftover invalid chars).
+                System.out.println("createBucketAsyncTask: invalid bucket name: " + iae.getMessage());
+                return new BucketEnsureResult(false, false);
+            } catch (Exception e) {
+                System.out.println("createBucketAsyncTask: " + e.getMessage());
+                return new BucketEnsureResult(false, false);
             }
-            return isExist;
         }
 
-        protected void onPostExecute(Boolean aBoolean) {
-            super.onPostExecute(aBoolean);
-            if (aBoolean) {
+        protected void onPostExecute(BucketEnsureResult result) {
+            super.onPostExecute(result);
+            if (result.success) {
                 NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_EXIST);
-            }
-            else {
-                NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_ERROR);
+            } else {
+                NotificationCenter.getInstance().postNotificationName(
+                        NotificationCenter.S3_BUCKET_ERROR,
+                        result.connectivityFailure);
             }
         }
     }
@@ -339,7 +409,7 @@ public class AWSS3Manager {
 
         @Override
         protected List<FileInfo> doInBackground(String... params) {
-
+            ensureS3ClientInitialized();
             final String bucketName = params[0];
             ListObjectsRequest listObjectsRequest = new ListObjectsRequest()
                     .withBucketName(bucketName);
@@ -362,7 +432,13 @@ public class AWSS3Manager {
                     listObjectsRequest.setMarker(objectListing.getNextMarker());
                 } while (objectListing.isTruncated());
             } catch (AmazonS3Exception e) {
-                NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_ERROR);
+                NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_ERROR, false);
+                return null;
+            } catch (AmazonClientException ace) {
+                System.out.println("Caught an AmazonClientException while listing S3 objects.");
+                System.out.println("Error Message: " + ace.getMessage());
+                boolean net = isConnectivityOrDnsFailure(ace);
+                NotificationCenter.getInstance().postNotificationName(NotificationCenter.S3_BUCKET_ERROR, net);
                 return null;
             }
 
@@ -385,7 +461,8 @@ public class AWSS3Manager {
     private class fileExistAsyncTask extends AsyncTask<String, String, Boolean> {
 
         @Override
-        protected Boolean doInBackground(String... params) throws AmazonClientException {
+        protected Boolean doInBackground(String... params) {
+            ensureS3ClientInitialized();
             final String bucketName = params[1];
             final String key = params[0];
             boolean isValidFile = true;
@@ -397,8 +474,14 @@ public class AWSS3Manager {
                     // i.e. 404: NoSuchKey - The specified key does not exist
                     isValidFile = false;
                 } else {
-                    throw s3e;    // rethrow all S3 exceptions other than 404
+                    System.out.println("Caught an AmazonS3Exception while checking file existence.");
+                    System.out.println("Error Message: " + s3e.getMessage());
+                    isValidFile = false;
                 }
+            } catch (AmazonClientException ace) {
+                System.out.println("Caught an AmazonClientException while checking file existence.");
+                System.out.println("Error Message: " + ace.getMessage());
+                isValidFile = false;
             }
             return isValidFile;
         }
@@ -484,12 +567,17 @@ public class AWSS3Manager {
 
     /**
      * Resets the encryption policy saved on device to default.
+     *
+     * Default is:
+     *  - Encryption policy: Company (2)
+     *  - Key generation policy: Static (1)
+     * These match the iOS SDK and Android TestActivity defaults.
      */
     public void resetPoliciesOnDevice() {
-        // policy 1 = default policy
-        SecureTransferUtility.setEncryptionPolicyOnDevice(1);
-        // kgp policy 0 = default policy
-        SecureTransferUtility.setKeyGenerationPolicyOnDevice(0);
+        // policy 2 = Company (default)
+        SecureTransferUtility.setEncryptionPolicyOnDevice(2);
+        // kgp policy 1 = Static (default)
+        SecureTransferUtility.setKeyGenerationPolicyOnDevice(1);
     }
 
     /**

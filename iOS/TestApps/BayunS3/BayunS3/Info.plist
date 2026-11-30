@@ -7,30 +7,43 @@
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
-	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<string>com.bayunsystems.BayunS3</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleDisplayName</key>
+	<string>Bayun Meet</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Bayun Meet</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>1.0.1</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>7</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Export compliance: do NOT set ITSAppUsesNonExemptEncryption / ITSEncryptionExportComplianceCode
+	     until App Store Connect shows an approved compliance code. With a YES key and no matching
+	     ASC documentation code, upload fails with ITMS-90592. Answer encryption on the build after upload. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>BayunS3 wants  to access your photos.</string>
+	<string>Bayun Meet wants to access your photos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Bayun Meet needs camera access for video calls.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Bayun Meet needs microphone access for video calls.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Bayun uses Face ID to unlock your saved session when Keep me signed in is on.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>

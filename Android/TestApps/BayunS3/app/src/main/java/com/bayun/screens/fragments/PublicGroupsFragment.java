@@ -3,6 +3,7 @@ package com.bayun.screens.fragments;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,7 +22,9 @@ import com.bayun.screens.helper.DividerItemDecoration;
 import com.bayun.util.Constants;
 import com.bayun.util.RecyclerItemClickListener;
 import com.bayun.util.Utility;
-import com.bayun_module.Group;
+import com.bayun.stubs.Group;
+import com.bayunsystems.bayunsdk.BayunGroupInfo;
+import com.bayunsystems.bayunsdk.BayunSDK;
 
 import java.util.ArrayList;
 
@@ -150,25 +153,30 @@ public class PublicGroupsFragment extends BaseFragment {
                                                                                                 unJoinedPublicGroups.get(position).getCreatorCompanyName();
                                                                                         String creatorCompanyEmployeeId = unJoinedPublicGroups.get(position).getCreatorCompanyEmployeeId();
 
-                                                                                      /*  BayunApplication.bayunCore
-                                                                                                .joinPublicGroup(
-                                                                                                        groupId,
-                                                                                                        creatorCompanyName,
-                                                                                                        creatorCompanyEmployeeId,
-                                                                                                        joinPublicGroupSuccessCallback,
-                                                                                                        Utility.getDefaultFailureCallback(
-                                                                                                                getActivity(),
-                                                                                                                progressBar)); */
-
-                                                                                        BayunApplication.bayunCore
-                                                                                                .joinPublicGroup(
-                                                                                                        groupId,
-                                                                                                        creatorCompanyName,
-                                                                                                        creatorCompanyEmployeeId,
-                                                                                                        joinPublicGroupSuccessCallback,
-                                                                                                        Utility.getDefaultFailureCallback(
-                                                                                                                getActivity(),
-                                                                                                                progressBar));
+                                                                                        BayunSDK.Companion.getInstance().joinPublicGroup(
+                                                                                                groupId,
+                                                                                                creatorCompanyName != null ? creatorCompanyName : "",
+                                                                                                creatorCompanyEmployeeId != null ? creatorCompanyEmployeeId : "",
+                                                                                                () -> {
+                                                                                                    if (getActivity() != null) {
+                                                                                                        getActivity().runOnUiThread(() -> {
+                                                                                                            progressBar.setVisibility(View.GONE);
+                                                                                                            Utility.displayToast("Group Joined.", Toast.LENGTH_LONG);
+                                                                                                            updateRecyclerView();
+                                                                                                        });
+                                                                                                    }
+                                                                                                    return kotlin.Unit.INSTANCE;
+                                                                                                },
+                                                                                                error -> {
+                                                                                                    if (getActivity() != null) {
+                                                                                                        getActivity().runOnUiThread(() -> {
+                                                                                                            progressBar.setVisibility(View.GONE);
+                                                                                                            Utility.displayToast(error, Toast.LENGTH_LONG);
+                                                                                                        });
+                                                                                                    }
+                                                                                                    return kotlin.Unit.INSTANCE;
+                                                                                                }
+                                                                                        );
                                                                                         dialog.cancel();
                                                                                     },
                                                                                     (dialog,
@@ -182,6 +190,7 @@ public class PublicGroupsFragment extends BaseFragment {
 
                                                           }
                                                       }));
+        // Load when user selects the "Join Public Groups" tab (GroupsListActivity.onPageSelected).
         return view;
     }
 
@@ -197,9 +206,54 @@ public class PublicGroupsFragment extends BaseFragment {
      */
     public void getUnjoinedPublicGroups() {
         getActivity().runOnUiThread(() -> progressBar.setVisibility(View.VISIBLE));
-        BayunApplication.bayunCore.getUnjoinedPublicGroups(getUnjoinedPublicGroupsSuccessCallback,
-                                                           Utility.getDefaultFailureCallback(
-                                                                   getActivity(), progressBar));
+        BayunSDK.Companion.getInstance().getUnjoinedPublicGroups(
+                groups -> {
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            progressBar.setVisibility(View.GONE);
+                            populateUnjoinedPublicGroups(groups);
+                        });
+                    }
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            progressBar.setVisibility(View.GONE);
+                            setUpEmptyView();
+                            Log.e("PublicGroupsFragment", "getUnjoinedPublicGroups failed: " + error);
+                            if (MyGroupsFragment.isSessionError(error)) {
+                                Utility.displayToast(error, Toast.LENGTH_LONG);
+                            }
+                        });
+                    }
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
+    }
+
+    private void populateUnjoinedPublicGroups(java.util.List<BayunGroupInfo> groups) {
+        unJoinedPublicGroups = new ArrayList<>();
+        for (BayunGroupInfo groupInfo : groups) {
+            GroupInfo info = new GroupInfo();
+            info.setId(groupInfo.getGroupId());
+            info.setName(groupInfo.getGroupName());
+            info.setType(groupInfo.getGroupType());
+            unJoinedPublicGroups.add(info);
+        }
+        if (unJoinedPublicGroups.isEmpty()) {
+            setUpEmptyView();
+        } else {
+            setUpListView();
+            GroupsAdapter groupsAdapter = new GroupsAdapter(unJoinedPublicGroups);
+            RecyclerView.LayoutManager mLayoutManager =
+                    new LinearLayoutManager(getActivity());
+            recyclerView.setLayoutManager(mLayoutManager);
+            recyclerView.setItemAnimator(new DefaultItemAnimator());
+            recyclerView.addItemDecoration(new DividerItemDecoration(getActivity()));
+            groupsAdapter.notifyDataSetChanged();
+            recyclerView.setAdapter(groupsAdapter);
+        }
     }
 
     /*@Override
@@ -209,8 +263,10 @@ public class PublicGroupsFragment extends BaseFragment {
         (dialog, which) -> {
             getActivity().runOnUiThread(() -> progressBar.setVisibility(View.VISIBLE));
             String groupId = unJoinedPublicGroups.get(position).getId();
-            BayunApplication.bayunCore.joinPublicGroup(groupId, joinPublicGroupSuccessCallback,
-                    Utility.getDefaultFailureCallback(getActivity(), progressBar));
+            // Group features not yet available in new SDK - TODO: Implement when Group API is added
+            // BayunApplication.bayunCore.joinPublicGroup() call removed - Group API not in new SDK
+            progressBar.setVisibility(View.GONE);
+            Utility.displayToast("Group features not yet available", Toast.LENGTH_LONG);
             dialog.cancel();
         }, (dialog, which) -> dialog.cancel());
     }

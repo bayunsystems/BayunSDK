@@ -7,7 +7,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import com.bayun.R;
-import com.bayun_module.GroupMember;
+import com.bayun.stubs.GroupMember;
 
 import java.util.HashMap;
 import java.util.List;

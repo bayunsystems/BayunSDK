@@ -3,11 +3,17 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 46;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		04F6A2D273384C4BDA7DAE57 /* TCPTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DCECE2CD4E514129A4B0C7B /* TCPTransport.swift */; };
+		0D1BA0F022E25CB0B7FB37B1 /* MeetCallViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 6339263E6D104376A460AF16 /* MeetCallViewController.m */; };
+		1194470C72495D6ABE2F9C13 /* MeetWebRtcClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39981EB717089ACF1130E44 /* MeetWebRtcClient.swift */; };
 		127DF80104BC2855A87DAA26 /* Pods_BayunS3.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 702E43ACA23516CD2818E520 /* Pods_BayunS3.framework */; };
+		13C28B68E9BF6685AB3F2503 /* SocketEngineClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0682AAA2B672AE40CBC56CFB /* SocketEngineClient.swift */; };
+		18F2B914C49588801AB3530E /* SocketEngineWebsocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92388FCE085BB02997D82E60 /* SocketEngineWebsocket.swift */; };
+		1992DF87CC8812D1651A689F /* MeetSignalingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B947CD8E50BC2FB002290E99 /* MeetSignalingClient.swift */; };
 		1E1974B02914FD8F007B7625 /* SecureAWSS3TransferUtility.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E1974AF2914FD8F007B7625 /* SecureAWSS3TransferUtility.m */; };
 		1E3467081F4ECAFE005049BF /* SignInViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E3467071F4ECAFE005049BF /* SignInViewController.m */; };
 		1E34670A1F4ECBAB005049BF /* CognitoLogo.png in Resources */ = {isa = PBXBuildFile; fileRef = 1E3467091F4ECBAB005049BF /* CognitoLogo.png */; };
@@ -19,8 +25,6 @@
 		1E648FB41D252A3200A53D85 /* SVProgressHUD.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E648FAE1D252A3200A53D85 /* SVProgressHUD.m */; };
 		1E648FB51D252A3200A53D85 /* SVRadialGradientLayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E648FB01D252A3200A53D85 /* SVRadialGradientLayer.m */; };
 		1E6BBAE41D2146BD0025AE2D /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1E6BBAE31D2146BD0025AE2D /* Images.xcassets */; };
-		1E718F812851132D00420578 /* Bayun.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E718F7F285111F600420578 /* Bayun.framework */; };
-		1E718F822851132E00420578 /* Bayun.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1E718F7F285111F600420578 /* Bayun.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		1E83AE181D41FBD200469E3C /* SecureAWSS3Service.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E83AE131D41FBD200469E3C /* SecureAWSS3Service.m */; };
 		1E8DCBBF1E6D6FAC004D42B0 /* GroupsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E8DCBBE1E6D6FAC004D42B0 /* GroupsViewController.m */; };
 		1E9A8D641F4D8E4300FA494D /* SignUpViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1E9A8D631F4D8E4300FA494D /* SignUpViewController.m */; };
@@ -74,6 +78,66 @@
 		1EF3F3EB1D213923009D0B72 /* splashScreen.png in Resources */ = {isa = PBXBuildFile; fileRef = 1EF3F3C21D213923009D0B72 /* splashScreen.png */; };
 		1EF3F3EE1D213923009D0B72 /* CreateTextFileViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1EF3F3CA1D213923009D0B72 /* CreateTextFileViewController.m */; };
 		1EF3F3EF1D213923009D0B72 /* ListFilesViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1EF3F3CC1D213923009D0B72 /* ListFilesViewController.m */; };
+		1EF55399C59AAB381DC0D174 /* WebRTC.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4EE04AFC73E5B2A5F8AFB683 /* WebRTC.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		234BA74E3450279CB581C99F /* SocketEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D736A3C9FF73D970D5E39586 /* SocketEventHandler.swift */; };
+		26A4D64235DDF4E079E6E849 /* HTTPHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1AC3CEB5EF99F6F7346E5BD /* HTTPHandler.swift */; };
+		293C19405EB2E4D231556AA8 /* FoundationHTTPServerHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1446EE5A0FCA07D96B3DD54 /* FoundationHTTPServerHandler.swift */; };
+		2AAAB6F6B4DFA7EA32AD2AC2 /* FoundationTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5557849183FB38F37B80BC98 /* FoundationTransport.swift */; };
+		2DAC63B2682990EDFFDF42CF /* SocketIOClientConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11EA29B56AD3136CA9F1DBF6 /* SocketIOClientConfiguration.swift */; };
+		3B2F4ED20364BC72985A50D0 /* Compression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF3151703A2D563078E5596 /* Compression.swift */; };
+		3E359459C92D2ECBC0BE9FC3 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BBA8F0839E4F6C70D5387D /* Engine.swift */; };
+		3F67370E1E99F25FFB8B72BD /* SocketStringReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E639400B2FB93D6702A0699F /* SocketStringReader.swift */; };
+		425D965769BDB3C7EE32B5FB /* SocketParsable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FE14807A9E1B26548BDA9C /* SocketParsable.swift */; };
+		444E1F137D501FDE4E39437D /* SocketIOStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F1DAF7B16D782BFC187276 /* SocketIOStatus.swift */; };
+		4BA2835BBB0605A304A6D0C2 /* FrameCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5324B72D67603F9CCD31CDF /* FrameCollector.swift */; };
+		53B569E85D17274377358C43 /* Data+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1A51E42387812964AEABFD /* Data+Extensions.swift */; };
+		54F55C51D0897C94CE9C9DF4 /* SocketEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DBBD71A7F0DBF0EB2FAF477 /* SocketEngine.swift */; };
+		55D37D52808696C50216288B /* WebSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF7E1D38FF31DB0C85DE55D /* WebSocket.swift */; };
+		5758EADE4C407BBA4ACF0D95 /* SocketEnginePollable.swift in Sources */ = {isa = PBXBuildFile; fileRef = E26E0FEFE747CCA47281652B /* SocketEnginePollable.swift */; };
+		7685EDD18B674F37881426E7 /* FoundationHTTPHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F4719F3744A71E022AD1722 /* FoundationHTTPHandler.swift */; };
+		797CC373AF93B69E422F139C /* Transport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6017632BB1CBDCA0C3CBF46 /* Transport.swift */; };
+		7E502F8372D0FE3927435718 /* SocketLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4A5B80834459B1C025E3C16 /* SocketLogger.swift */; };
+		839576FD339685E6CDD9D274 /* Security.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E40A4AFE9B8D2DCAA38013 /* Security.swift */; };
+		8909A1220DC99F81C7633F9F /* FoundationSecurity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12118067F50F4E79B2A738C /* FoundationSecurity.swift */; };
+		8B934DC22F332F68003803A7 /* BayunSDK.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B934DC12F332F68003803A7 /* BayunSDK.xcframework */; };
+		8B934DC32F332F68003803A7 /* BayunSDK.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8B934DC12F332F68003803A7 /* BayunSDK.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		9E72BAE991B9EB5197A9615F /* WebSocketServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D68DB0E94BD8B1496DED8AA8 /* WebSocketServer.swift */; };
+		A709831447719629AC925E7D /* WSCompression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 712F1128253693398CC51D69 /* WSCompression.swift */; };
+		AD42314E46EFBC28CCD1F60E /* SocketExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47002F9CD2CE984E997B342B /* SocketExtensions.swift */; };
+		B0D3B1242C0C29B500BCDEF01 /* Group.m in Sources */ = {isa = PBXBuildFile; fileRef = B0D3B1232C0C29B500BCDEF01 /* Group.m */; };
+		B0D3B1252C0C29B500BCDEF01 /* GroupMember.m in Sources */ = {isa = PBXBuildFile; fileRef = B0D3B1272C0C29B500BCDEF01 /* GroupMember.m */; };
+		B0F0A1022D00000200AAAA01 /* BayunAdminComponentAPITests.m in Sources */ = {isa = PBXBuildFile; fileRef = B0F0A0032D00000200AAAA01 /* BayunAdminComponentAPITests.m */; };
+		B3ACCT012F0A1B2C00MULTI1 /* BayunAccountRegistry.m in Sources */ = {isa = PBXBuildFile; fileRef = B3ACCT002F0A1B2C00MULTI1 /* BayunAccountRegistry.m */; };
+		B3E1E0102F0A1B2C00ABCD01 /* BayunEmailOrgExtract.m in Sources */ = {isa = PBXBuildFile; fileRef = B3E1E0022F0A1B2C00ABCD01 /* BayunEmailOrgExtract.m */; };
+		B3E1E0202F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.m in Sources */ = {isa = PBXBuildFile; fileRef = B3E1E0222F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.m */; };
+		B3E1E0222F0A1B2C00ABCD88 /* BayunAppCredentials.m in Sources */ = {isa = PBXBuildFile; fileRef = B3E1E0212F0A1B2C00ABCD88 /* BayunAppCredentials.m */; };
+		B3MEET012F0A1B2C00SHELL1 /* BayunMeetShellViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B3MEET002F0A1B2C00SHELL1 /* BayunMeetShellViewController.m */; };
+		B3MEET012F0A1B2C00SHELL2 /* BayunMeetingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B3MEET002F0A1B2C00SHELL2 /* BayunMeetingsViewController.m */; };
+		B3MEET012F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B3MEET002F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.m */; };
+		B3MEET012F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = B3MEET002F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.m */; };
+		B3MEETAUDIOFRAME01 /* MeetSFrameAudioFrameCrypto.mm in Sources */ = {isa = PBXBuildFile; fileRef = B3MEETAUDIOFRAME00 /* MeetSFrameAudioFrameCrypto.mm */; };
+		B3MEETVP8A2C00DECODE01 /* MeetSFrameVp8Decoder.m in Sources */ = {isa = PBXBuildFile; fileRef = B3MEETVP8A2C00DECODE00 /* MeetSFrameVp8Decoder.m */; };
+		B5D5F7BDAAA04E3C8BF7EEC0 /* SocketAckManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCABF1985A3EBDFDFAC8BDC7 /* SocketAckManager.swift */; };
+		B6066D069021231CE31AE415 /* WebRTC.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4EE04AFC73E5B2A5F8AFB683 /* WebRTC.xcframework */; };
+		B726F7A1D5263842512F202B /* SocketPacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48690431BB7ACE01E598169A /* SocketPacket.swift */; };
+		BB637A4F91735221B3E57C48 /* SocketAckEmitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7FE61B3007AA2058FFD6698 /* SocketAckEmitter.swift */; };
+		BCAE1DDC81FE36032579C0C7 /* SocketManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A88152DD19C3783CC32E80 /* SocketManager.swift */; };
+		CB6633C90294ACBF808C2A50 /* SocketRawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 550E0C6F66967152F317F374 /* SocketRawView.swift */; };
+		CC5B7AA8AC92E80179DCD9D3 /* Framer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383388E53FB1435ABA50F378 /* Framer.swift */; };
+		CD4A09741BC34B9F7BFA3F4E /* SocketManagerSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA66E4D90FE2F436DB44BC /* SocketManagerSpec.swift */; };
+		CE109FE0FFE7AFD70551B937 /* WSEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2564DE6F2B3EDF2E5396D5AD /* WSEngine.swift */; };
+		D6EA2A2CC5AD06937EA47570 /* MeetSFrameCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF96440C58397610BA42507E /* MeetSFrameCrypto.swift */; };
+		D75191F83DCEB80DEE97C528 /* SocketIOClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B95C451FEDEF1A05EFFC562 /* SocketIOClient.swift */; };
+		D7A24733512D9FD8384BA05C /* SocketEngineSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF9CD9F3F9D43A391AD0FD5 /* SocketEngineSpec.swift */; };
+		D95E8ACC03E61CB7ECEAA983 /* SocketIOClientOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D3EA6CB3DD85CE86287E3C /* SocketIOClientOption.swift */; };
+		DB690CFB4939FD173C93425A /* SocketIOClientSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919BFEBC5A70C19B7FA3D831 /* SocketIOClientSpec.swift */; };
+		E892EF303F36BB9F8E79ACA0 /* NativeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5009305BF4F3FD06B9DCF6D0 /* NativeEngine.swift */; };
+		ECA46CD29B37B86B9B7D4D76 /* SocketTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C6EBB3A1CD69549B541D051 /* SocketTypes.swift */; };
+		EEEFD590EDFEFDADD6A73FA0 /* StringHTTPHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7389A1CC81CC798C5183D0A8 /* StringHTTPHandler.swift */; };
+		F4E537D41C35778BEA049FE5 /* SocketEnginePacketType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70747D6E9A76B4F0AD6494AE /* SocketEnginePacketType.swift */; };
+		F539AE098A233418C2FC732C /* MeetSFrameDecoderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350134A2314EB39EB48FB940 /* MeetSFrameDecoderFactory.swift */; };
+		FE8869EA14075FA54CE035CE /* SocketAnyEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19E35AB43774BFFE06C6DEB /* SocketAnyEvent.swift */; };
+		FFF1F08CC2A928F195F1E0FB /* Server.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50D511F3067EB8C793B5F911 /* Server.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -94,13 +158,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		1E96D40C2785D86600BFE6BF /* Embed Frameworks */ = {
+		8B934DC42F332F68003803A7 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				1E718F822851132E00420578 /* Bayun.framework in Embed Frameworks */,
+				8B934DC32F332F68003803A7 /* BayunSDK.xcframework in Embed Frameworks */,
+				1EF55399C59AAB381DC0D174 /* WebRTC.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -108,6 +173,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0682AAA2B672AE40CBC56CFB /* SocketEngineClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEngineClient.swift; path = Source/SocketIO/Engine/SocketEngineClient.swift; sourceTree = "<group>"; };
+		06FE14807A9E1B26548BDA9C /* SocketParsable.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketParsable.swift; path = Source/SocketIO/Parse/SocketParsable.swift; sourceTree = "<group>"; };
+		08F1DAF7B16D782BFC187276 /* SocketIOStatus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketIOStatus.swift; path = Source/SocketIO/Client/SocketIOStatus.swift; sourceTree = "<group>"; };
+		09A88152DD19C3783CC32E80 /* SocketManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketManager.swift; path = Source/SocketIO/Manager/SocketManager.swift; sourceTree = "<group>"; };
+		0DBBD71A7F0DBF0EB2FAF477 /* SocketEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEngine.swift; path = Source/SocketIO/Engine/SocketEngine.swift; sourceTree = "<group>"; };
+		11EA29B56AD3136CA9F1DBF6 /* SocketIOClientConfiguration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketIOClientConfiguration.swift; path = Source/SocketIO/Client/SocketIOClientConfiguration.swift; sourceTree = "<group>"; };
 		1E1974AE2914FD8F007B7625 /* SecureAWSS3TransferUtility.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SecureAWSS3TransferUtility.h; sourceTree = "<group>"; };
 		1E1974AF2914FD8F007B7625 /* SecureAWSS3TransferUtility.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SecureAWSS3TransferUtility.m; sourceTree = "<group>"; };
 		1E3467061F4ECAFE005049BF /* SignInViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SignInViewController.h; sourceTree = "<group>"; };
@@ -128,7 +199,6 @@
 		1E648FAF1D252A3200A53D85 /* SVRadialGradientLayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SVRadialGradientLayer.h; sourceTree = "<group>"; };
 		1E648FB01D252A3200A53D85 /* SVRadialGradientLayer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SVRadialGradientLayer.m; sourceTree = "<group>"; };
 		1E6BBAE31D2146BD0025AE2D /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
-		1E718F7F285111F600420578 /* Bayun.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Bayun.framework; sourceTree = "<group>"; };
 		1E83AE121D41FBD200469E3C /* SecureAWSS3Service.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SecureAWSS3Service.h; sourceTree = "<group>"; };
 		1E83AE131D41FBD200469E3C /* SecureAWSS3Service.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SecureAWSS3Service.m; sourceTree = "<group>"; };
 		1E8DCBBD1E6D6FAC004D42B0 /* GroupsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = GroupsViewController.h; sourceTree = "<group>"; };
@@ -161,7 +231,6 @@
 		1EBAC9E61E9254B3007F04FB /* GroupFilesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GroupFilesViewController.m; sourceTree = "<group>"; };
 		1EC6B8AD2878773D007B485C /* unchecked-checkbox.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "unchecked-checkbox.png"; sourceTree = "<group>"; };
 		1EC6B8AE2878774A007B485C /* checked-checkbox.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "checked-checkbox.png"; sourceTree = "<group>"; };
-		1ECAC2CB1E713527003C92A3 /* BayunS3-Test.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "BayunS3-Test.entitlements"; sourceTree = "<group>"; };
 		1ECAC2CC1E728873003C92A3 /* GroupIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = GroupIcon.png; sourceTree = "<group>"; };
 		1ECAC2CE1E728ACE003C92A3 /* GroupIcon2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = GroupIcon2.png; sourceTree = "<group>"; };
 		1EF100201D22616F00952D33 /* ALAlertBanner+Private.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "ALAlertBanner+Private.h"; sourceTree = "<group>"; };
@@ -214,10 +283,83 @@
 		1EF3F3CB1D213923009D0B72 /* ListFilesViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ListFilesViewController.h; sourceTree = "<group>"; };
 		1EF3F3CC1D213923009D0B72 /* ListFilesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ListFilesViewController.m; sourceTree = "<group>"; };
 		1EF3F3F61D213E69009D0B72 /* BayunS3.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunS3.pch; sourceTree = "<group>"; };
-		1EF3F3F71D214229009D0B72 /* BayunS3.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = BayunS3.entitlements; sourceTree = "<group>"; };
+		1F4719F3744A71E022AD1722 /* FoundationHTTPHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationHTTPHandler.swift; path = Sources/Framer/FoundationHTTPHandler.swift; sourceTree = "<group>"; };
+		2564DE6F2B3EDF2E5396D5AD /* WSEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WSEngine.swift; path = Sources/Engine/WSEngine.swift; sourceTree = "<group>"; };
+		32D3EA6CB3DD85CE86287E3C /* SocketIOClientOption.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketIOClientOption.swift; path = Source/SocketIO/Client/SocketIOClientOption.swift; sourceTree = "<group>"; };
+		350134A2314EB39EB48FB940 /* MeetSFrameDecoderFactory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetSFrameDecoderFactory.swift; sourceTree = "<group>"; };
+		383388E53FB1435ABA50F378 /* Framer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Framer.swift; path = Sources/Framer/Framer.swift; sourceTree = "<group>"; };
+		47002F9CD2CE984E997B342B /* SocketExtensions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketExtensions.swift; path = Source/SocketIO/Util/SocketExtensions.swift; sourceTree = "<group>"; };
+		48690431BB7ACE01E598169A /* SocketPacket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketPacket.swift; path = Source/SocketIO/Parse/SocketPacket.swift; sourceTree = "<group>"; };
+		4AF3151703A2D563078E5596 /* Compression.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Compression.swift; path = Sources/Compression/Compression.swift; sourceTree = "<group>"; };
+		4EE04AFC73E5B2A5F8AFB683 /* WebRTC.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcframework; name = WebRTC.xcframework; path = BayunS3/lib/WebRTC.xcframework; sourceTree = "<group>"; };
+		5009305BF4F3FD06B9DCF6D0 /* NativeEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NativeEngine.swift; path = Sources/Engine/NativeEngine.swift; sourceTree = "<group>"; };
+		50D511F3067EB8C793B5F911 /* Server.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Server.swift; path = Sources/Server/Server.swift; sourceTree = "<group>"; };
+		550E0C6F66967152F317F374 /* SocketRawView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketRawView.swift; path = Source/SocketIO/Client/SocketRawView.swift; sourceTree = "<group>"; };
+		5557849183FB38F37B80BC98 /* FoundationTransport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationTransport.swift; path = Sources/Transport/FoundationTransport.swift; sourceTree = "<group>"; };
+		5C1A51E42387812964AEABFD /* Data+Extensions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "Data+Extensions.swift"; path = "Sources/DataBytes/Data+Extensions.swift"; sourceTree = "<group>"; };
+		6339263E6D104376A460AF16 /* MeetCallViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MeetCallViewController.m; sourceTree = "<group>"; };
+		6C6EBB3A1CD69549B541D051 /* SocketTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketTypes.swift; path = Source/SocketIO/Util/SocketTypes.swift; sourceTree = "<group>"; };
 		702E43ACA23516CD2818E520 /* Pods_BayunS3.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BayunS3.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		70747D6E9A76B4F0AD6494AE /* SocketEnginePacketType.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEnginePacketType.swift; path = Source/SocketIO/Engine/SocketEnginePacketType.swift; sourceTree = "<group>"; };
+		712F1128253693398CC51D69 /* WSCompression.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WSCompression.swift; path = Sources/Compression/WSCompression.swift; sourceTree = "<group>"; };
+		7389A1CC81CC798C5183D0A8 /* StringHTTPHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StringHTTPHandler.swift; path = Sources/Framer/StringHTTPHandler.swift; sourceTree = "<group>"; };
+		7B95C451FEDEF1A05EFFC562 /* SocketIOClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketIOClient.swift; path = Source/SocketIO/Client/SocketIOClient.swift; sourceTree = "<group>"; };
+		8B934DC12F332F68003803A7 /* BayunSDK.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = BayunSDK.xcframework; path = ../../BayunCoreSDK/BayunSDK.xcframework; sourceTree = "<group>"; };
+		8B9FF0732F0FB26C001F1197 /* BayunS3-Test.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "BayunS3-Test.entitlements"; sourceTree = "<group>"; };
+		919BFEBC5A70C19B7FA3D831 /* SocketIOClientSpec.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketIOClientSpec.swift; path = Source/SocketIO/Client/SocketIOClientSpec.swift; sourceTree = "<group>"; };
+		92388FCE085BB02997D82E60 /* SocketEngineWebsocket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEngineWebsocket.swift; path = Source/SocketIO/Engine/SocketEngineWebsocket.swift; sourceTree = "<group>"; };
+		95BBA8F0839E4F6C70D5387D /* Engine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Engine.swift; path = Sources/Engine/Engine.swift; sourceTree = "<group>"; };
+		9DCECE2CD4E514129A4B0C7B /* TCPTransport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TCPTransport.swift; path = Sources/Transport/TCPTransport.swift; sourceTree = "<group>"; };
+		A19E35AB43774BFFE06C6DEB /* SocketAnyEvent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketAnyEvent.swift; path = Source/SocketIO/Client/SocketAnyEvent.swift; sourceTree = "<group>"; };
+		A39981EB717089ACF1130E44 /* MeetWebRtcClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetWebRtcClient.swift; sourceTree = "<group>"; };
+		A4A5B80834459B1C025E3C16 /* SocketLogger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketLogger.swift; path = Source/SocketIO/Util/SocketLogger.swift; sourceTree = "<group>"; };
+		B0D3B1222C0C29B500BCDEF01 /* Group.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Group.h; sourceTree = "<group>"; };
+		B0D3B1232C0C29B500BCDEF01 /* Group.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Group.m; sourceTree = "<group>"; };
+		B0D3B1262C0C29B500BCDEF01 /* GroupMember.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = GroupMember.h; sourceTree = "<group>"; };
+		B0D3B1272C0C29B500BCDEF01 /* GroupMember.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GroupMember.m; sourceTree = "<group>"; };
+		B0F0A0032D00000200AAAA01 /* BayunAdminComponentAPITests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BayunAdminComponentAPITests.m; sourceTree = "<group>"; };
+		B3ACCT001F0A1B2C00MULTI1 /* BayunAccountRegistry.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunAccountRegistry.h; sourceTree = "<group>"; };
+		B3ACCT002F0A1B2C00MULTI1 /* BayunAccountRegistry.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunAccountRegistry.m; sourceTree = "<group>"; };
+		B3E1E0012F0A1B2C00ABCD01 /* BayunEmailOrgExtract.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BayunEmailOrgExtract.h; sourceTree = "<group>"; };
+		B3E1E0022F0A1B2C00ABCD01 /* BayunEmailOrgExtract.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunEmailOrgExtract.m; sourceTree = "<group>"; };
+		B3E1E0202F0A1B2C00ABCD88 /* BayunAppCredentials.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BayunAppCredentials.h; sourceTree = "<group>"; };
+		B3E1E0212F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunS3AuthFormChrome.h; sourceTree = "<group>"; };
+		B3E1E0212F0A1B2C00ABCD88 /* BayunAppCredentials.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunAppCredentials.m; sourceTree = "<group>"; };
+		B3E1E0222F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunS3AuthFormChrome.m; sourceTree = "<group>"; };
+		B3MEET001F0A1B2C00SHELL1 /* BayunMeetShellViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunMeetShellViewController.h; sourceTree = "<group>"; };
+		B3MEET001F0A1B2C00SHELL2 /* BayunMeetingsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunMeetingsViewController.h; sourceTree = "<group>"; };
+		B3MEET001F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunMeetPlaceholderViewController.h; sourceTree = "<group>"; };
+		B3MEET001F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = BayunMeetRoomCoordinator.h; sourceTree = "<group>"; };
+		B3MEET002F0A1B2C00SHELL1 /* BayunMeetShellViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunMeetShellViewController.m; sourceTree = "<group>"; };
+		B3MEET002F0A1B2C00SHELL2 /* BayunMeetingsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunMeetingsViewController.m; sourceTree = "<group>"; };
+		B3MEET002F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunMeetPlaceholderViewController.m; sourceTree = "<group>"; };
+		B3MEET002F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = BayunMeetRoomCoordinator.m; sourceTree = "<group>"; };
+		B3MEETAUDIOFRAME00 /* MeetSFrameAudioFrameCrypto.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = MeetSFrameAudioFrameCrypto.mm; sourceTree = "<group>"; };
+		B3MEETAUDIOFRAME02 /* MeetSFrameAudioFrameCrypto.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MeetSFrameAudioFrameCrypto.h; sourceTree = "<group>"; };
+		B3MEETVP8A2C00DECODE00 /* MeetSFrameVp8Decoder.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MeetSFrameVp8Decoder.m; sourceTree = "<group>"; };
+		B3MEETVP8A2C00DECODE03 /* libvpx-iphoneos.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = "libvpx-iphoneos.a"; sourceTree = "<group>"; };
+		B3MEETVP8A2C00DECODE04 /* MeetSFrameVp8Decoder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MeetSFrameVp8Decoder.h; sourceTree = "<group>"; };
+		B3MEETVP8A2C00DECODE05 /* libvpx-iphonesimulator.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = "libvpx-iphonesimulator.a"; sourceTree = "<group>"; };
+		B6017632BB1CBDCA0C3CBF46 /* Transport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Transport.swift; path = Sources/Transport/Transport.swift; sourceTree = "<group>"; };
+		B947CD8E50BC2FB002290E99 /* MeetSignalingClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetSignalingClient.swift; sourceTree = "<group>"; };
+		C12118067F50F4E79B2A738C /* FoundationSecurity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationSecurity.swift; path = Sources/Security/FoundationSecurity.swift; sourceTree = "<group>"; };
+		C2E40A4AFE9B8D2DCAA38013 /* Security.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Security.swift; path = Sources/Security/Security.swift; sourceTree = "<group>"; };
+		C5324B72D67603F9CCD31CDF /* FrameCollector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FrameCollector.swift; path = Sources/Framer/FrameCollector.swift; sourceTree = "<group>"; };
+		D677C131F7C7454284B7CD31 /* MeetCallViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MeetCallViewController.h; sourceTree = "<group>"; };
+		D68DB0E94BD8B1496DED8AA8 /* WebSocketServer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WebSocketServer.swift; path = Sources/Server/WebSocketServer.swift; sourceTree = "<group>"; };
+		D736A3C9FF73D970D5E39586 /* SocketEventHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEventHandler.swift; path = Source/SocketIO/Client/SocketEventHandler.swift; sourceTree = "<group>"; };
 		DA4247B740D3AAF1C6C825BA /* Pods-BayunS3.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BayunS3.debug.xcconfig"; path = "Pods/Target Support Files/Pods-BayunS3/Pods-BayunS3.debug.xcconfig"; sourceTree = "<group>"; };
+		DAF9CD9F3F9D43A391AD0FD5 /* SocketEngineSpec.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEngineSpec.swift; path = Source/SocketIO/Engine/SocketEngineSpec.swift; sourceTree = "<group>"; };
+		E1AC3CEB5EF99F6F7346E5BD /* HTTPHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HTTPHandler.swift; path = Sources/Framer/HTTPHandler.swift; sourceTree = "<group>"; };
 		E256A017F4E966D6DA728607 /* Pods-BayunS3.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BayunS3.release.xcconfig"; path = "Pods/Target Support Files/Pods-BayunS3/Pods-BayunS3.release.xcconfig"; sourceTree = "<group>"; };
+		E26E0FEFE747CCA47281652B /* SocketEnginePollable.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketEnginePollable.swift; path = Source/SocketIO/Engine/SocketEnginePollable.swift; sourceTree = "<group>"; };
+		E639400B2FB93D6702A0699F /* SocketStringReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketStringReader.swift; path = Source/SocketIO/Util/SocketStringReader.swift; sourceTree = "<group>"; };
+		E6EA66E4D90FE2F436DB44BC /* SocketManagerSpec.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketManagerSpec.swift; path = Source/SocketIO/Manager/SocketManagerSpec.swift; sourceTree = "<group>"; };
+		E7FE61B3007AA2058FFD6698 /* SocketAckEmitter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketAckEmitter.swift; path = Source/SocketIO/Ack/SocketAckEmitter.swift; sourceTree = "<group>"; };
+		EEF7E1D38FF31DB0C85DE55D /* WebSocket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WebSocket.swift; path = Sources/Starscream/WebSocket.swift; sourceTree = "<group>"; };
+		F1446EE5A0FCA07D96B3DD54 /* FoundationHTTPServerHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationHTTPServerHandler.swift; path = Sources/Framer/FoundationHTTPServerHandler.swift; sourceTree = "<group>"; };
+		FCABF1985A3EBDFDFAC8BDC7 /* SocketAckManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocketAckManager.swift; path = Source/SocketIO/Ack/SocketAckManager.swift; sourceTree = "<group>"; };
+		FF96440C58397610BA42507E /* MeetSFrameCrypto.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetSFrameCrypto.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,19 +367,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1E718F812851132D00420578 /* Bayun.framework in Frameworks */,
+				8B934DC22F332F68003803A7 /* BayunSDK.xcframework in Frameworks */,
 				127DF80104BC2855A87DAA26 /* Pods_BayunS3.framework in Frameworks */,
+				B6066D069021231CE31AE415 /* WebRTC.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1EF3F3791D213831009D0B72 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1EF3F3841D213831009D0B72 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -383,12 +519,13 @@
 				1EF3F36C1D213831009D0B72 /* Main.storyboard */,
 				1E6BBAE31D2146BD0025AE2D /* Images.xcassets */,
 				1EF3F3741D213831009D0B72 /* LaunchScreen.storyboard */,
-				1ECAC2CB1E713527003C92A3 /* BayunS3-Test.entitlements */,
 				1EF3F3771D213831009D0B72 /* Info.plist */,
 				1EF3F3F61D213E69009D0B72 /* BayunS3.pch */,
-				1EF3F3F71D214229009D0B72 /* BayunS3.entitlements */,
+				8B9FF0732F0FB26C001F1197 /* BayunS3-Test.entitlements */,
 				1EF3F36F1D213831009D0B72 /* BayunS3.xcdatamodeld */,
 				1EF3F3631D213831009D0B72 /* Supporting Files */,
+				585361BFE00A7D65FC2C5386 /* lib */,
+				D1AFA0BBB7F2766B9AB7B5C0 /* Meet */,
 			);
 			path = BayunS3;
 			sourceTree = "<group>";
@@ -405,6 +542,7 @@
 			isa = PBXGroup;
 			children = (
 				1EF3F3801D213831009D0B72 /* BayunS3Tests.m */,
+				B0F0A0032D00000200AAAA01 /* BayunAdminComponentAPITests.m */,
 				1EF3F3821D213831009D0B72 /* Info.plist */,
 			);
 			path = BayunS3Tests;
@@ -438,6 +576,12 @@
 				1EF3F3B01D213923009D0B72 /* Constants.m */,
 				1EF3F3B51D213923009D0B72 /* Utilities.h */,
 				1EF3F3B61D213923009D0B72 /* Utilities.m */,
+				B3ACCT001F0A1B2C00MULTI1 /* BayunAccountRegistry.h */,
+				B3ACCT002F0A1B2C00MULTI1 /* BayunAccountRegistry.m */,
+				B3E1E0212F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.h */,
+				B3E1E0222F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.m */,
+				B3E1E0202F0A1B2C00ABCD88 /* BayunAppCredentials.h */,
+				B3E1E0212F0A1B2C00ABCD88 /* BayunAppCredentials.m */,
 			);
 			path = Classes;
 			sourceTree = "<group>";
@@ -471,10 +615,22 @@
 			children = (
 				1E3467061F4ECAFE005049BF /* SignInViewController.h */,
 				1E3467071F4ECAFE005049BF /* SignInViewController.m */,
+				D677C131F7C7454284B7CD31 /* MeetCallViewController.h */,
+				6339263E6D104376A460AF16 /* MeetCallViewController.m */,
+				B3MEET001F0A1B2C00SHELL1 /* BayunMeetShellViewController.h */,
+				B3MEET002F0A1B2C00SHELL1 /* BayunMeetShellViewController.m */,
+				B3MEET001F0A1B2C00SHELL2 /* BayunMeetingsViewController.h */,
+				B3MEET002F0A1B2C00SHELL2 /* BayunMeetingsViewController.m */,
+				B3MEET001F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.h */,
+				B3MEET002F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.m */,
+				B3MEET001F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.h */,
+				B3MEET002F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.m */,
 				1E9A8D651F4D8E5F00FA494D /* ConfirmSignUpViewController.h */,
 				1E9A8D661F4D8E5F00FA494D /* ConfirmSignUpViewController.m */,
 				1E9A8D621F4D8E4300FA494D /* SignUpViewController.h */,
 				1E9A8D631F4D8E4300FA494D /* SignUpViewController.m */,
+				B3E1E0012F0A1B2C00ABCD01 /* BayunEmailOrgExtract.h */,
+				B3E1E0022F0A1B2C00ABCD01 /* BayunEmailOrgExtract.m */,
 				1EF3F3C91D213923009D0B72 /* CreateTextFileViewController.h */,
 				1EF3F3CA1D213923009D0B72 /* CreateTextFileViewController.m */,
 				1EF3F3CB1D213923009D0B72 /* ListFilesViewController.h */,
@@ -485,8 +641,46 @@
 				1EBAC9E61E9254B3007F04FB /* GroupFilesViewController.m */,
 				1EA792821E94CD2A0012E710 /* GroupMembersViewController.h */,
 				1EA792831E94CD2A0012E710 /* GroupMembersViewController.m */,
+				B0D3B1222C0C29B500BCDEF01 /* Group.h */,
+				B0D3B1232C0C29B500BCDEF01 /* Group.m */,
+				B0D3B1262C0C29B500BCDEF01 /* GroupMember.h */,
+				B0D3B1272C0C29B500BCDEF01 /* GroupMember.m */,
 			);
 			path = ViewControllers;
+			sourceTree = "<group>";
+		};
+		505ED18A3A7D4EA5D1CB3999 /* Starscream */ = {
+			isa = PBXGroup;
+			children = (
+				4AF3151703A2D563078E5596 /* Compression.swift */,
+				712F1128253693398CC51D69 /* WSCompression.swift */,
+				5C1A51E42387812964AEABFD /* Data+Extensions.swift */,
+				95BBA8F0839E4F6C70D5387D /* Engine.swift */,
+				5009305BF4F3FD06B9DCF6D0 /* NativeEngine.swift */,
+				2564DE6F2B3EDF2E5396D5AD /* WSEngine.swift */,
+				1F4719F3744A71E022AD1722 /* FoundationHTTPHandler.swift */,
+				F1446EE5A0FCA07D96B3DD54 /* FoundationHTTPServerHandler.swift */,
+				C5324B72D67603F9CCD31CDF /* FrameCollector.swift */,
+				383388E53FB1435ABA50F378 /* Framer.swift */,
+				E1AC3CEB5EF99F6F7346E5BD /* HTTPHandler.swift */,
+				7389A1CC81CC798C5183D0A8 /* StringHTTPHandler.swift */,
+				C12118067F50F4E79B2A738C /* FoundationSecurity.swift */,
+				C2E40A4AFE9B8D2DCAA38013 /* Security.swift */,
+				50D511F3067EB8C793B5F911 /* Server.swift */,
+				D68DB0E94BD8B1496DED8AA8 /* WebSocketServer.swift */,
+				EEF7E1D38FF31DB0C85DE55D /* WebSocket.swift */,
+				5557849183FB38F37B80BC98 /* FoundationTransport.swift */,
+				9DCECE2CD4E514129A4B0C7B /* TCPTransport.swift */,
+				B6017632BB1CBDCA0C3CBF46 /* Transport.swift */,
+			);
+			path = Starscream;
+			sourceTree = "<group>";
+		};
+		585361BFE00A7D65FC2C5386 /* lib */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = lib;
 			sourceTree = "<group>";
 		};
 		6CF88D13EF750F4A0812DBA2 /* Pods */ = {
@@ -498,13 +692,81 @@
 			name = Pods;
 			sourceTree = "<group>";
 		};
+		B3MEETVP8A2C00LIBVPXGRP /* libvpx */ = {
+			isa = PBXGroup;
+			children = (
+				B3MEETVP8A2C00DECODE03 /* libvpx-iphoneos.a */,
+				B3MEETVP8A2C00DECODE05 /* libvpx-iphonesimulator.a */,
+			);
+			name = libvpx;
+			path = libvpx/lib;
+			sourceTree = "<group>";
+		};
 		B62F3725D8B3392DBD827923 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				1E718F7F285111F600420578 /* Bayun.framework */,
+				8B934DC12F332F68003803A7 /* BayunSDK.xcframework */,
 				702E43ACA23516CD2818E520 /* Pods_BayunS3.framework */,
+				4EE04AFC73E5B2A5F8AFB683 /* WebRTC.xcframework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D1AFA0BBB7F2766B9AB7B5C0 /* Meet */ = {
+			isa = PBXGroup;
+			children = (
+				FF96440C58397610BA42507E /* MeetSFrameCrypto.swift */,
+				B947CD8E50BC2FB002290E99 /* MeetSignalingClient.swift */,
+				A39981EB717089ACF1130E44 /* MeetWebRtcClient.swift */,
+				350134A2314EB39EB48FB940 /* MeetSFrameDecoderFactory.swift */,
+				B3MEETVP8A2C00DECODE04 /* MeetSFrameVp8Decoder.h */,
+				B3MEETVP8A2C00DECODE00 /* MeetSFrameVp8Decoder.m */,
+				B3MEETAUDIOFRAME02 /* MeetSFrameAudioFrameCrypto.h */,
+				B3MEETAUDIOFRAME00 /* MeetSFrameAudioFrameCrypto.mm */,
+				D606ADC11FFCFC63F68C89C3 /* Vendor */,
+			);
+			path = Meet;
+			sourceTree = "<group>";
+		};
+		D606ADC11FFCFC63F68C89C3 /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				EFE66780AF9195D743C7FA45 /* SocketIO */,
+				505ED18A3A7D4EA5D1CB3999 /* Starscream */,
+				B3MEETVP8A2C00LIBVPXGRP /* libvpx */,
+			);
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+		EFE66780AF9195D743C7FA45 /* SocketIO */ = {
+			isa = PBXGroup;
+			children = (
+				E7FE61B3007AA2058FFD6698 /* SocketAckEmitter.swift */,
+				FCABF1985A3EBDFDFAC8BDC7 /* SocketAckManager.swift */,
+				A19E35AB43774BFFE06C6DEB /* SocketAnyEvent.swift */,
+				D736A3C9FF73D970D5E39586 /* SocketEventHandler.swift */,
+				7B95C451FEDEF1A05EFFC562 /* SocketIOClient.swift */,
+				11EA29B56AD3136CA9F1DBF6 /* SocketIOClientConfiguration.swift */,
+				32D3EA6CB3DD85CE86287E3C /* SocketIOClientOption.swift */,
+				919BFEBC5A70C19B7FA3D831 /* SocketIOClientSpec.swift */,
+				08F1DAF7B16D782BFC187276 /* SocketIOStatus.swift */,
+				550E0C6F66967152F317F374 /* SocketRawView.swift */,
+				0DBBD71A7F0DBF0EB2FAF477 /* SocketEngine.swift */,
+				0682AAA2B672AE40CBC56CFB /* SocketEngineClient.swift */,
+				70747D6E9A76B4F0AD6494AE /* SocketEnginePacketType.swift */,
+				E26E0FEFE747CCA47281652B /* SocketEnginePollable.swift */,
+				DAF9CD9F3F9D43A391AD0FD5 /* SocketEngineSpec.swift */,
+				92388FCE085BB02997D82E60 /* SocketEngineWebsocket.swift */,
+				09A88152DD19C3783CC32E80 /* SocketManager.swift */,
+				E6EA66E4D90FE2F436DB44BC /* SocketManagerSpec.swift */,
+				48690431BB7ACE01E598169A /* SocketPacket.swift */,
+				06FE14807A9E1B26548BDA9C /* SocketParsable.swift */,
+				47002F9CD2CE984E997B342B /* SocketExtensions.swift */,
+				A4A5B80834459B1C025E3C16 /* SocketLogger.swift */,
+				E639400B2FB93D6702A0699F /* SocketStringReader.swift */,
+				6C6EBB3A1CD69549B541D051 /* SocketTypes.swift */,
+			);
+			path = SocketIO;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -518,8 +780,10 @@
 				1EF3F35C1D213831009D0B72 /* Sources */,
 				1EF3F35D1D213831009D0B72 /* Frameworks */,
 				1EF3F35E1D213831009D0B72 /* Resources */,
-				1EACD3D220B2ECF600C9216D /* ShellScript */,
-				1E96D40C2785D86600BFE6BF /* Embed Frameworks */,
+				8A1D4FD58AE54D5D8C2B0153 /* Copy BayunAdmin Assets */,
+				887EBF4701AE70FAA5DA8CE8 /* [CP] Copy Pods Resources */,
+				8B934DC42F332F68003803A7 /* Embed Frameworks */,
+				8BB7B84D2EF52A1700751C41 /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -553,7 +817,6 @@
 			buildConfigurationList = 1EF3F3961D213831009D0B72 /* Build configuration list for PBXNativeTarget "BayunS3UITests" */;
 			buildPhases = (
 				1EF3F3831D213831009D0B72 /* Sources */,
-				1EF3F3841D213831009D0B72 /* Frameworks */,
 				1EF3F3851D213831009D0B72 /* Resources */,
 			);
 			buildRules = (
@@ -577,7 +840,6 @@
 				TargetAttributes = {
 					1EF3F35F1D213831009D0B72 = {
 						CreatedOnToolsVersion = 7.3;
-						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
 							com.apple.Keychain = {
 								enabled = 0;
@@ -592,12 +854,10 @@
 					};
 					1EF3F37B1D213831009D0B72 = {
 						CreatedOnToolsVersion = 7.3;
-						DevelopmentTeam = RL8J62A42V;
 						TestTargetID = 1EF3F35F1D213831009D0B72;
 					};
 					1EF3F3861D213831009D0B72 = {
 						CreatedOnToolsVersion = 7.3;
-						DevelopmentTeam = RL8J62A42V;
 						TestTargetID = 1EF3F35F1D213831009D0B72;
 					};
 				};
@@ -677,18 +937,64 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		1EACD3D220B2ECF600C9216D /* ShellScript */ = {
+		887EBF4701AE70FAA5DA8CE8 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 8;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-BayunS3/Pods-BayunS3-resources.sh",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSAuthCore/AWSAuthCore.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSCognitoIdentityProvider/AWSCognitoIdentityProvider.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSCognitoIdentityProviderASF/AWSCognitoIdentityProviderASF.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSCore/AWSCore.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSIoT/AWSIoT.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSMobileClient/AWSMobileClient.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/AWSS3/AWSS3.bundle",
+			);
+			name = "[CP] Copy Pods Resources";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSAuthCore.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSCognitoIdentityProvider.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSCognitoIdentityProviderASF.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSCore.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSIoT.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSMobileClient.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/AWSS3.bundle",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-BayunS3/Pods-BayunS3-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		8A1D4FD58AE54D5D8C2B0153 /* Copy BayunAdmin Assets */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${SRCROOT}/BayunS3/Resources/BayunAdmin",
+			);
+			name = "Copy BayunAdmin Assets";
+			outputPaths = (
+				"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BayunAdmin",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# BayunAdmin assets are now embedded in BayunSDK.xcframework\n# This script is kept for backward compatibility but does nothing\n# AdminComponent loads from SDK framework bundle, not app bundle\nSOURCE_DIR=\"${SRCROOT}/BayunS3/Resources/BayunAdmin\"\nif [ -d \"${SOURCE_DIR}\" ]; then\n    echo \"⚠️  Warning: BayunAdmin folder found in app Resources, but AdminComponent now loads from SDK framework.\"\n    echo \"   Consider removing ${SOURCE_DIR} to avoid confusion.\"\nelse\n    echo \"✅ BayunAdmin assets will be loaded from BayunSDK.xcframework (expected)\"\nfi\n";
+		};
+		8BB7B84D2EF52A1700751C41 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
 			);
 			outputPaths = (
 			);
-			runOnlyForDeploymentPostprocessing = 1;
+			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\n";
+			shellScript = "# Framework is now self-contained (libbayunrest statically linked)\n# This runs AFTER Embed Frameworks - CRITICAL: Clean embedded framework and generate dSYM\nFRAMEWORK_PATH=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/BayunSDK.framework\"\nFRAMEWORK_BINARY=\"${FRAMEWORK_PATH}/BayunSDK\"\n\nif [ -f \"${FRAMEWORK_BINARY}\" ]; then\n    BRIDGE_HITS=$(strings \"${FRAMEWORK_BINARY}\" 2>/dev/null | grep -c \"adminGetAuthAnswerHashes\" || true)\n    if [ \"${BRIDGE_HITS}\" -eq 0 ]; then\n        echo \"error: Embedded BayunSDK.framework is stale (missing AdminTwoFactor bridge).\"\n        echo \"error: Run ios/BayunSDK/copy-admin-to-s3.sh (full, not --patch-only), then Clean Build Folder.\"\n        exit 1\n    fi\n    STATUS_MAP_HITS=$(strings \"${FRAMEWORK_BINARY}\" 2>/dev/null | grep -E -c \"memberStatus for Admin JS|memberStatus_%@|memberStatus\" || true)\n    if [ \"${STATUS_MAP_HITS}\" -eq 0 ]; then\n        echo \"error: Embedded BayunSDK.framework is stale (missing Admin memberStatus mapping marker).\"\n        echo \"error: Product → Clean Build Folder, delete the app from the simulator, then Run.\"\n        echo \"error: If it still fails, run ios/BayunSDK/copy-admin-to-s3.sh (full, not --patch-only).\"\n        exit 1\n    fi\n    echo \"✅ BayunSDK includes AdminTwoFactor native bridge + memberStatus mapping marker\"\nfi\n\n# CRITICAL: Remove nested Frameworks folder and dylibs AFTER embedding (TestFlight requirement)\nif [ -d \"${FRAMEWORK_PATH}\" ]; then\n    rm -rf \"${FRAMEWORK_PATH}/Frameworks\" 2>/dev/null || true\n    rm -rf \"${FRAMEWORK_PATH}/lib\" 2>/dev/null || true\n    find \"${FRAMEWORK_PATH}\" -name \"*.dylib\" -delete 2>/dev/null || true\n    echo \"✅ Cleaned embedded framework (removed nested Frameworks and dylibs)\"\nfi\n\n# CRITICAL: Remove dylib references from framework binary (prevents runtime crash)\n# install_name_tool cannot delete load commands, only change them\n# Solution: Change dylib references to point to the framework itself (self-reference)\nif [ -f \"${FRAMEWORK_BINARY}\" ]; then\n    # Check if dylib references exist\n    if otool -L \"${FRAMEWORK_BINARY}\" 2>/dev/null | grep -qi \"libbayunrest\"; then\n        # Change dylib references to point to the framework itself (safe self-reference)\n        FRAMEWORK_INSTALL_NAME=\"@rpath/BayunSDK.framework/BayunSDK\"\n        install_name_tool -change \"@rpath/libbayunrest.dylib\" \"${FRAMEWORK_INSTALL_NAME}\" \"${FRAMEWORK_BINARY}\" 2>/dev/null || true\n        install_name_tool -change \"@loader_path/lib/libbayunrest.dylib\" \"${FRAMEWORK_INSTALL_NAME}\" \"${FRAMEWORK_BINARY}\" 2>/dev/null || true\n        install_name_tool -change \"@loader_path/Frameworks/libbayunrest.dylib\" \"${FRAMEWORK_INSTALL_NAME}\" \"${FRAMEWORK_BINARY}\" 2>/dev/null || true\n        install_name_tool -delete_rpath \"@rpath/libbayunrest.dylib\" \"${FRAMEWORK_BINARY}\" 2>/dev/null || true\n        echo \"✅ Removed dylib references from framework binary (changed to self-reference)\"\n    else\n        echo \"✅ No dylib references found in framework binary\"\n    fi\nfi\n\n# Copy xcframework dSYM into the archive (preferred). dsymutil on the embedded\n# binary can SIGSEGV on some DWARF, so only use it if the xcframework dSYM is missing.\nif [ \"${CONFIGURATION}\" = \"Release\" ] && [ -n \"${DWARF_DSYM_FOLDER_PATH}\" ] && [ -f \"${FRAMEWORK_BINARY}\" ]; then\n    mkdir -p \"${DWARF_DSYM_FOLDER_PATH}\"\n    XC_DSYM=\"${SRCROOT}/BayunS3/lib/BayunSDK.xcframework/ios-arm64/dSYMs/BayunSDK.framework.dSYM\"\n    if [ -d \"${XC_DSYM}\" ]; then\n        rm -rf \"${DWARF_DSYM_FOLDER_PATH}/BayunSDK.framework.dSYM\"\n        cp -R \"${XC_DSYM}\" \"${DWARF_DSYM_FOLDER_PATH}/BayunSDK.framework.dSYM\"\n        echo \"✅ Copied BayunSDK dSYM from xcframework\"\n    else\n        echo \"error: No dSYM in BayunSDK.xcframework. Rebuild with ios/BayunSDK/build_bayunsdk_xcframework.sh Release\"\n        exit 1\n    fi\nfi";
 		};
 		D88AA58CAC1BAC909F8D26E9 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -724,6 +1030,8 @@
 				1E648FB41D252A3200A53D85 /* SVProgressHUD.m in Sources */,
 				1E3467101F503406005049BF /* AppDelegate.m in Sources */,
 				1EF3F3E01D213923009D0B72 /* Utilities.m in Sources */,
+				B3E1E0202F0A1B2C00ABCD02 /* BayunS3AuthFormChrome.m in Sources */,
+				B3ACCT012F0A1B2C00MULTI1 /* BayunAccountRegistry.m in Sources */,
 				1E8DCBBF1E6D6FAC004D42B0 /* GroupsViewController.m in Sources */,
 				1EA792841E94CD2A0012E710 /* GroupMembersViewController.m in Sources */,
 				1EF3F3EF1D213923009D0B72 /* ListFilesViewController.m in Sources */,
@@ -741,12 +1049,71 @@
 				1EF3F3651D213831009D0B72 /* main.m in Sources */,
 				1EF3F3DD1D213923009D0B72 /* Constants.m in Sources */,
 				1E9A8D671F4D8E5F00FA494D /* ConfirmSignUpViewController.m in Sources */,
+				B3E1E0102F0A1B2C00ABCD01 /* BayunEmailOrgExtract.m in Sources */,
+				B3E1E0222F0A1B2C00ABCD88 /* BayunAppCredentials.m in Sources */,
 				1E9E50971E4B1D0E00CE1F38 /* DLAVAlertViewTextControlTheme.m in Sources */,
 				1E63D69C1F6BFE2E004B3E08 /* SecureAuthentication.m in Sources */,
 				1EF3F3EE1D213923009D0B72 /* CreateTextFileViewController.m in Sources */,
 				1E9A8D641F4D8E4300FA494D /* SignUpViewController.m in Sources */,
 				1E9E50941E4B1D0E00CE1F38 /* DLAVAlertView.m in Sources */,
 				1E1974B02914FD8F007B7625 /* SecureAWSS3TransferUtility.m in Sources */,
+				B0D3B1242C0C29B500BCDEF01 /* Group.m in Sources */,
+				B0D3B1252C0C29B500BCDEF01 /* GroupMember.m in Sources */,
+				D6EA2A2CC5AD06937EA47570 /* MeetSFrameCrypto.swift in Sources */,
+				1992DF87CC8812D1651A689F /* MeetSignalingClient.swift in Sources */,
+				1194470C72495D6ABE2F9C13 /* MeetWebRtcClient.swift in Sources */,
+				F539AE098A233418C2FC732C /* MeetSFrameDecoderFactory.swift in Sources */,
+				BB637A4F91735221B3E57C48 /* SocketAckEmitter.swift in Sources */,
+				B5D5F7BDAAA04E3C8BF7EEC0 /* SocketAckManager.swift in Sources */,
+				FE8869EA14075FA54CE035CE /* SocketAnyEvent.swift in Sources */,
+				234BA74E3450279CB581C99F /* SocketEventHandler.swift in Sources */,
+				D75191F83DCEB80DEE97C528 /* SocketIOClient.swift in Sources */,
+				2DAC63B2682990EDFFDF42CF /* SocketIOClientConfiguration.swift in Sources */,
+				D95E8ACC03E61CB7ECEAA983 /* SocketIOClientOption.swift in Sources */,
+				DB690CFB4939FD173C93425A /* SocketIOClientSpec.swift in Sources */,
+				444E1F137D501FDE4E39437D /* SocketIOStatus.swift in Sources */,
+				CB6633C90294ACBF808C2A50 /* SocketRawView.swift in Sources */,
+				54F55C51D0897C94CE9C9DF4 /* SocketEngine.swift in Sources */,
+				13C28B68E9BF6685AB3F2503 /* SocketEngineClient.swift in Sources */,
+				F4E537D41C35778BEA049FE5 /* SocketEnginePacketType.swift in Sources */,
+				5758EADE4C407BBA4ACF0D95 /* SocketEnginePollable.swift in Sources */,
+				D7A24733512D9FD8384BA05C /* SocketEngineSpec.swift in Sources */,
+				18F2B914C49588801AB3530E /* SocketEngineWebsocket.swift in Sources */,
+				BCAE1DDC81FE36032579C0C7 /* SocketManager.swift in Sources */,
+				CD4A09741BC34B9F7BFA3F4E /* SocketManagerSpec.swift in Sources */,
+				B726F7A1D5263842512F202B /* SocketPacket.swift in Sources */,
+				425D965769BDB3C7EE32B5FB /* SocketParsable.swift in Sources */,
+				AD42314E46EFBC28CCD1F60E /* SocketExtensions.swift in Sources */,
+				7E502F8372D0FE3927435718 /* SocketLogger.swift in Sources */,
+				3F67370E1E99F25FFB8B72BD /* SocketStringReader.swift in Sources */,
+				ECA46CD29B37B86B9B7D4D76 /* SocketTypes.swift in Sources */,
+				3B2F4ED20364BC72985A50D0 /* Compression.swift in Sources */,
+				A709831447719629AC925E7D /* WSCompression.swift in Sources */,
+				53B569E85D17274377358C43 /* Data+Extensions.swift in Sources */,
+				3E359459C92D2ECBC0BE9FC3 /* Engine.swift in Sources */,
+				E892EF303F36BB9F8E79ACA0 /* NativeEngine.swift in Sources */,
+				CE109FE0FFE7AFD70551B937 /* WSEngine.swift in Sources */,
+				7685EDD18B674F37881426E7 /* FoundationHTTPHandler.swift in Sources */,
+				293C19405EB2E4D231556AA8 /* FoundationHTTPServerHandler.swift in Sources */,
+				4BA2835BBB0605A304A6D0C2 /* FrameCollector.swift in Sources */,
+				CC5B7AA8AC92E80179DCD9D3 /* Framer.swift in Sources */,
+				26A4D64235DDF4E079E6E849 /* HTTPHandler.swift in Sources */,
+				EEEFD590EDFEFDADD6A73FA0 /* StringHTTPHandler.swift in Sources */,
+				8909A1220DC99F81C7633F9F /* FoundationSecurity.swift in Sources */,
+				839576FD339685E6CDD9D274 /* Security.swift in Sources */,
+				FFF1F08CC2A928F195F1E0FB /* Server.swift in Sources */,
+				9E72BAE991B9EB5197A9615F /* WebSocketServer.swift in Sources */,
+				55D37D52808696C50216288B /* WebSocket.swift in Sources */,
+				2AAAB6F6B4DFA7EA32AD2AC2 /* FoundationTransport.swift in Sources */,
+				04F6A2D273384C4BDA7DAE57 /* TCPTransport.swift in Sources */,
+				797CC373AF93B69E422F139C /* Transport.swift in Sources */,
+				0D1BA0F022E25CB0B7FB37B1 /* MeetCallViewController.m in Sources */,
+				B3MEET012F0A1B2C00SHELL1 /* BayunMeetShellViewController.m in Sources */,
+				B3MEET012F0A1B2C00SHELL2 /* BayunMeetingsViewController.m in Sources */,
+				B3MEET012F0A1B2C00SHELL3 /* BayunMeetPlaceholderViewController.m in Sources */,
+				B3MEET012F0A1B2C00SHELL4 /* BayunMeetRoomCoordinator.m in Sources */,
+				B3MEETVP8A2C00DECODE01 /* MeetSFrameVp8Decoder.m in Sources */,
+				B3MEETAUDIOFRAME01 /* MeetSFrameAudioFrameCrypto.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -755,6 +1122,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1EF3F3811D213831009D0B72 /* BayunS3Tests.m in Sources */,
+				B0F0A1022D00000200AAAA01 /* BayunAdminComponentAPITests.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -807,7 +1175,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++14";
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_CXX_LIBRARY = "libstdc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -850,7 +1218,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -867,7 +1235,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++14";
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_CXX_LIBRARY = "libstdc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -904,7 +1272,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = YES;
@@ -920,24 +1288,29 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DA4247B740D3AAF1C6C825BA /* Pods-BayunS3.debug.xcconfig */;
 			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ALWAYS_SEARCH_USER_PATHS = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
 				BITCODE_GENERATION_MODE = marker;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++14";
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_CXX_LIBRARY = "libc++";
 				CODE_SIGN_ENTITLEMENTS = "BayunS3/BayunS3-Test.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
 				ENABLE_BITCODE = NO;
 				EXCLUDED_ARCHS = "";
+				"EXCLUDED_ARCHS[sdk=appletvos*]" = "*";
+				"EXCLUDED_ARCHS[sdk=macosx*]" = "*";
+				"EXCLUDED_ARCHS[sdk=watchos*]" = "*";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/BayunS3",
+					"$(PROJECT_DIR)/BayunS3/lib",
 				);
 				GCC_PREFIX_HEADER = BayunS3/BayunS3.pch;
 				HEADER_SEARCH_PATHS = (
@@ -947,10 +1320,18 @@
 					"\"${PODS_ROOT}/Headers/Public/AWSCore\"",
 					"\"${PODS_ROOT}/Headers/Public/AWSS3\"",
 					"\"${PODS_ROOT}/Headers/Public/Reachability\"",
+					"$(PROJECT_DIR)/BayunS3/Meet/Vendor/libvpx/include",
 				);
 				INFOPLIST_FILE = BayunS3/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
-				LD_RUNPATH_SEARCH_PATHS = "/usr/lib/swift $(inherited) @executable_path/Frameworks";
+				INFOPLIST_KEY_CFBundleDisplayName = "Bayun Meet";
+				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
+				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					/usr/lib/swift,
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"\"$PODS_CONFIGURATION_BUILD_DIR/AWSCognitoIdentityProvider\"",
@@ -959,7 +1340,9 @@
 					"\"$PODS_CONFIGURATION_BUILD_DIR/Reachability\"",
 					"\"$(SRCROOT)/lib\"",
 					"$(PROJECT_DIR)/",
+					"$(PROJECT_DIR)/BayunS3/Meet/Vendor/libvpx/lib",
 				);
+				MARKETING_VERSION = 1.0.1;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CFLAGS = (
 					"$(inherited)",
@@ -971,7 +1354,6 @@
 					"\"${PODS_ROOT}/Headers/Public/AWSS3\"",
 					"-isystem",
 					"\"${PODS_ROOT}/Headers/Public/Reachability\"",
-					"-fembed-bitcode-marker",
 				);
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -987,9 +1369,25 @@
 					"-lstdc++",
 					"-lz",
 				);
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
+					"$(inherited)",
+					"-lvpx-iphoneos",
+				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					"-lvpx-iphonesimulator",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayunsystems.BayunS3;
 				PRODUCT_NAME = BayunS3;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				STRIP_BITCODE_FROM_COPIED_FILES = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				"SUPPORTED_PLATFORMS[sdk=*]" = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				"SUPPORTS_MACCATALYST[sdk=*]" = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD[sdk=*]" = NO;
 				SWIFT_INCLUDE_PATHS = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "BayunS3/BayunS3-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -1001,24 +1399,29 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E256A017F4E966D6DA728607 /* Pods-BayunS3.release.xcconfig */;
 			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ALWAYS_SEARCH_USER_PATHS = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
-				BITCODE_GENERATION_MODE = bitcode;
-				CLANG_CXX_LANGUAGE_STANDARD = "c++14";
+				BITCODE_GENERATION_MODE = marker;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_CXX_LIBRARY = "libc++";
 				CODE_SIGN_ENTITLEMENTS = "BayunS3/BayunS3-Test.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
 				ENABLE_BITCODE = NO;
 				EXCLUDED_ARCHS = "";
+				"EXCLUDED_ARCHS[sdk=appletvos*]" = "*";
+				"EXCLUDED_ARCHS[sdk=macosx*]" = "*";
+				"EXCLUDED_ARCHS[sdk=watchos*]" = "*";
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/BayunS3",
+					"$(PROJECT_DIR)/BayunS3/lib",
 				);
 				GCC_PREFIX_HEADER = BayunS3/BayunS3.pch;
 				HEADER_SEARCH_PATHS = (
@@ -1028,10 +1431,18 @@
 					"\"${PODS_ROOT}/Headers/Public/AWSCore\"",
 					"\"${PODS_ROOT}/Headers/Public/AWSS3\"",
 					"\"${PODS_ROOT}/Headers/Public/Reachability\"",
+					"$(PROJECT_DIR)/BayunS3/Meet/Vendor/libvpx/include",
 				);
 				INFOPLIST_FILE = BayunS3/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 9.0;
-				LD_RUNPATH_SEARCH_PATHS = "/usr/lib/swift $(inherited) @executable_path/Frameworks";
+				INFOPLIST_KEY_CFBundleDisplayName = "Bayun Meet";
+				INFOPLIST_KEY_LSRequiresIPhoneOS = YES;
+				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					/usr/lib/swift,
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"\"$PODS_CONFIGURATION_BUILD_DIR/AWSCognitoIdentityProvider\"",
@@ -1040,7 +1451,9 @@
 					"\"$PODS_CONFIGURATION_BUILD_DIR/Reachability\"",
 					"\"$(SRCROOT)/lib\"",
 					"$(PROJECT_DIR)/",
+					"$(PROJECT_DIR)/BayunS3/Meet/Vendor/libvpx/lib",
 				);
+				MARKETING_VERSION = 1.0.1;
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CFLAGS = (
 					"$(inherited)",
@@ -1068,9 +1481,25 @@
 					"-lstdc++",
 					"-lz",
 				);
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
+					"$(inherited)",
+					"-lvpx-iphoneos",
+				);
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
+					"$(inherited)",
+					"-lvpx-iphonesimulator",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayunsystems.BayunS3;
 				PRODUCT_NAME = BayunS3;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				STRIP_BITCODE_FROM_COPIED_FILES = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				"SUPPORTED_PLATFORMS[sdk=*]" = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				"SUPPORTS_MACCATALYST[sdk=*]" = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				"SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD[sdk=*]" = NO;
 				SWIFT_INCLUDE_PATHS = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "BayunS3/BayunS3-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -1082,8 +1511,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/BayunS3/lib",
+				);
 				INFOPLIST_FILE = BayunS3Tests/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayun.BayunS3Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BayunS3.app/BayunS3";
@@ -1094,8 +1532,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/BayunS3/lib",
+				);
 				INFOPLIST_FILE = BayunS3Tests/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayun.BayunS3Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BayunS3.app/BayunS3";
@@ -1105,8 +1552,13 @@
 		1EF3F3971D213831009D0B72 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
 				INFOPLIST_FILE = BayunS3UITests/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayun.BayunS3UITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = BayunS3;
@@ -1116,8 +1568,13 @@
 		1EF3F3981D213831009D0B72 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = 9Y95R85FXY;
 				INFOPLIST_FILE = BayunS3UITests/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayun.BayunS3UITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = BayunS3;

@@ -1,71 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="fill_parent"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="5dp">
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/bayun_file_row_bg"
+    android:paddingStart="12dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
 
     <ImageView
         android:id="@+id/file_icon"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
         android:src="@drawable/file_icon" />
 
     <TextView
         android:id="@+id/file_name_item"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="5dp"
-        android:layout_toRightOf="@+id/file_icon"
+        android:layout_marginStart="12dp"
+        android:layout_toEndOf="@id/file_icon"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@android:color/black"
-        android:textSize="16sp" />
+        android:textColor="@color/bayun_ink"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/file_name_size_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/file_name_item"
-        android:layout_marginLeft="5dp"
-        android:layout_marginTop="5dp"
-        android:layout_toRightOf="@+id/file_icon"
+        android:layout_below="@id/file_name_item"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_toEndOf="@id/file_icon"
         android:maxLines="1"
         android:text="@string/size"
-        android:textColor="@android:color/black"
-        android:textSize="10sp" />
+        android:textColor="@color/grey_400"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/file_name_size_item"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/file_name_item"
-        android:layout_marginTop="5dp"
-        android:layout_toRightOf="@+id/file_name_size_text"
+        android:layout_alignBaseline="@id/file_name_size_text"
+        android:layout_toEndOf="@id/file_name_size_text"
         android:maxLines="1"
-        android:textColor="@android:color/black"
-        android:textSize="10sp" />
+        android:textColor="@color/grey_400"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/file_name_date_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/file_name_item"
-        android:layout_marginLeft="5dp"
-        android:layout_marginTop="5dp"
-        android:layout_toRightOf="@+id/file_name_size_item"
+        android:layout_alignBaseline="@id/file_name_size_text"
+        android:layout_marginStart="10dp"
+        android:layout_toEndOf="@id/file_name_size_item"
         android:maxLines="1"
         android:text="@string/modified_date"
-        android:textColor="@android:color/black"
-        android:textSize="10sp" />
+        android:textColor="@color/grey_400"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/file_name_date_item"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/file_name_item"
-        android:layout_marginTop="5dp"
-        android:layout_toRightOf="@+id/file_name_date_text"
+        android:layout_alignBaseline="@id/file_name_size_text"
+        android:layout_toEndOf="@id/file_name_date_text"
         android:maxLines="1"
-        android:textColor="@android:color/black"
-        android:textSize="10sp" />
+        android:textColor="@color/grey_400"
+        android:textSize="12sp" />
 </RelativeLayout>

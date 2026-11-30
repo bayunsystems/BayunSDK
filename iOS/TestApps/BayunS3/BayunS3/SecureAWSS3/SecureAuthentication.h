@@ -1,6 +1,9 @@
 //
 //  SecureAuthentication.h
-//  Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  CognitoYourUserPoolsSample
+//
+//  Created by Preeti Gaur on 07/09/17.
+//  Copyright © 2017 Bayun Systems, Inc. All rights reserved.
 //
 
 #import <Foundation/Foundation.h>
@@ -45,7 +48,6 @@ typedef NS_ENUM(NSInteger, SecureAuthenticationErrorType) {
 @property (nonatomic,strong) NSString *email;
 @property (nonatomic,strong) NSString *appId;
 @property (nonatomic,strong) NSString *appSecret;
-@property (nonatomic,strong) NSString *appSalt;
 
 + (instancetype)sharedInstance;
 

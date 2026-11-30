@@ -1,16 +1,33 @@
 source 'https://github.com/CocoaPods/Specs.git'
-platform :ios, '9.0'
+platform :ios, '13.0'
 
 use_frameworks! :linkage => :static
 
 target 'BayunS3' do
 
-#pod 'AWSCore'
-#pod 'AWSCognito’
-#pod 'AWSCognitoIdentityProvider'
- pod 'AWSMobileClient' #, :modular_headers => true
+ pod 'AWSMobileClient'
  pod 'AWSIoT'
  pod 'AWSS3'
 pod 'Reachability'
+# Meet deps: WebRTC.xcframework + Socket.IO vendored under BayunS3/lib and BayunS3/Meet/Vendor
+# (CocoaPods Specs clone is incomplete on this machine; avoid blocking Meet on repo update.)
 
+end
+
+post_install do |installer|
+  reachability_m = File.join(installer.sandbox.root, 'Reachability/Reachability.m')
+  if File.exist?(reachability_m)
+    contents = File.read(reachability_m)
+    patched = contents.gsub(%r{^#import <netinet6/in6.h>\s*\n}, '')
+    File.write(reachability_m, patched) if patched != contents
+  end
+
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      deployment = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if deployment.nil? || deployment.to_f < 13.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+      end
+    end
+  end
 end

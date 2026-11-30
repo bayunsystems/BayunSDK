@@ -7,7 +7,8 @@
 //
 
 #import "GroupMembersViewController.h"
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
+#import "GroupMember.h"
 
 @interface GroupMembersViewController ()<UITableViewDelegate, UITableViewDataSource>
 
@@ -43,16 +44,8 @@
 }
 
 - (void)getGroupDetails {
-    
-    [SVProgressHUD show];
-    [[BayunCore sharedInstance] getGroupById:self.groupId success:^(Group *group) {
-        [SVProgressHUD dismiss];
-        self.groupMembers = group.groupMembers;
-        [self setUpView];
-        
-    } failure:^(BayunError error) {
-        [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-    }];
+    [SVProgressHUD dismiss];
+    [SVProgressHUD showInfoWithStatus:@"Group details unavailable in current build."];
 }
 
 - (void)didReceiveMemoryWarning {
@@ -111,13 +104,7 @@
                                 actionWithTitle:@"Yes"
                                 style:UIAlertActionStyleDefault
                                 handler:^(UIAlertAction * action) {
-      
-      [[BayunCore sharedInstance] removeFromGroup:self.groupId groupMember:member success:^{
-        [self getGroupDetails];
-        [SVProgressHUD showSuccessWithStatus:[NSString stringWithFormat:@"%@ removed from Members",memberId]];
-      } failure:^(BayunError error) {
-        [SVProgressHUD showErrorWithStatus:@"Something Went Wrong"];
-      }];
+      [SVProgressHUD showInfoWithStatus:@"Removing members is not available in the current SDK build."];
     }];
     
     UIAlertAction* noButton = [UIAlertAction

@@ -3,13 +3,13 @@
 //  Bayun
 //
 //  Created by Preeti Gaur on 03/06/2015.
-//  Copyright (c) 2023 Bayun Systems, Inc. All rights reserved.
+//  Copyright (c) 2022 Bayun Systems, Inc. All rights reserved.
 //
 
 #import <Foundation/Foundation.h>
 #import "BayunCore.h"
 #include "BayunTracer.h"
-#import "BayunEnums.h"
+#import <BayunSDK/BayunEnums.h>
 
 @interface BayunAPIManager : NSObject
 

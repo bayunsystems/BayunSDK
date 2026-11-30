@@ -1,222 +1,340 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Copyright 2013-2016 Amazon.com,
-  ~ Inc. or its affiliates. All Rights Reserved.
-  ~
-  ~ Licensed under the Amazon Software License (the "License").
-  ~ You may not use this file except in compliance with the
-  ~ License. A copy of the License is located at
-  ~
-  ~     http://aws.amazon.com/asl/
-  ~
-  ~ or in the "license" file accompanying this file. This file is
-  ~ distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-  ~ CONDITIONS OF ANY KIND, express or implied. See the License
-  ~ for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
-
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:layout_marginLeft="@dimen/activity_horizontal_margin"
-    android:layout_marginRight="@dimen/activity_horizontal_margin"
-    android:layout_marginTop="@dimen/activity_vertical_margin"
-    android:layout_marginBottom="20dp"
-    tools:context=".screens.activity.RegisterActivity">
-
-    <ImageView
-        android:layout_width="110dp"
-        android:layout_height="110dp"
-        android:id="@+id/imageViewAppMainCognitoIcon"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true"
-        android:src="@mipmap/cognito"
-        android:scaleType="fitXY"/>
-
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_inter_group_separation"
-        android:layout_below="@+id/imageViewAppMainCognitoIcon"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/space_1" />
+    android:layout_height="wrap_content"
+    android:background="@color/bayun_page_bg"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingLeft="20dp"
+    android:paddingTop="16dp"
+    android:paddingRight="20dp"
+    android:paddingBottom="28dp">
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:text="@string/app_main_screen_title"
-        android:textSize="30dp"
         android:id="@+id/textViewAppMainTitle"
-        android:layout_below="@+id/space_1"
-        android:layout_centerHorizontal="true" />
-
-    <Space
         android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_inter_group_separation"
-        android:id="@+id/space"
-        android:layout_below="@+id/textViewAppMainTitle"
-        android:layout_alignParentStart="true" />
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/app_main_screen_title"
+        android:textColor="@color/background"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:visibility="visible" />
 
     <TextView
+        android:id="@+id/textViewAppMainSubtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:text="@string/app_main_desc"
-        android:id="@+id/textView"
-        android:layout_below="@+id/space"
-        android:layout_centerHorizontal="true" />
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="22dp"
+        android:gravity="center"
+        android:text="@string/app_main_screen_subtitle"
+        android:textColor="@color/grey_400"
+        android:textSize="15sp" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_inter_group_separation"
-        android:layout_below="@+id/textView"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/space2" />
-
-    <TextView
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textSize="@dimen/activity_text_size_small"
-        android:text=" "
-        android:id="@+id/textViewUserIdLabel"
-        android:layout_below="@+id/space2"
-        android:layout_centerHorizontal="true" />
+        app:cardBackgroundColor="@android:color/white"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="2dp"
+        app:strokeColor="@color/bayun_card_border"
+        app:strokeWidth="1dp">
 
-    <EditText
-        android:id="@+id/editTextUserId"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_text_height"
-        android:layout_below="@+id/textViewUserIdLabel"
-        android:layout_centerHorizontal="true"
-        android:background="@drawable/text_border_selector"
-        android:hint="Username"
-        android:inputType="textPersonName"
-        android:paddingLeft="@dimen/activity_text_padding"
-        android:paddingRight="@dimen/activity_text_padding"
-        />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textSize="@dimen/activity_text_padding"
-        android:text=" "
-        android:textColor="@color/alert"
-        android:id="@+id/textViewUserIdMessage"
-        android:layout_below="@+id/editTextUserId"
-        android:layout_centerHorizontal="true" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/app_main_screen"
+                android:textColor="@color/light_black"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text=" "
-        android:textSize="@dimen/activity_text_size_small"
-        android:id="@+id/textViewUserPasswordLabel"
-        android:layout_centerHorizontal="true"
-        android:layout_below="@+id/textViewUserIdMessage" />
+            <TextView
+                android:id="@+id/textViewUserIdLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="@dimen/activity_text_size_small"
+                android:visibility="gone" />
 
-    <EditText
-        android:id="@+id/editTextUserPassword"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_text_height"
-        android:layout_below="@+id/textViewUserPasswordLabel"
-        android:layout_centerHorizontal="true"
-        android:background="@drawable/text_border_selector"
-        android:hint="Password"
-        android:inputType="textPassword"
-        android:paddingLeft="@dimen/activity_text_padding"
-        android:paddingRight="@dimen/activity_text_padding"
-        />
+            <EditText
+                android:id="@+id/editTextLoginEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bayun_s3_card_edit_bg"
+                android:hint="@string/bayun_reg_email_hint"
+                android:inputType="textEmailAddress"
+                android:minHeight="48dp"
+                android:textColor="@color/light_black"
+                android:textColorHint="@color/grey_300"
+                android:textSize="15sp"
+                android:visibility="gone" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textSize="@dimen/activity_text_padding"
-        android:text=" "
-        android:textColor="@color/alert"
-        android:id="@+id/textViewUserPasswordMessage"
-        android:layout_below="@+id/editTextUserPassword"
-        android:layout_centerHorizontal="true" />
+            <TextView
+                android:id="@+id/textViewLoginEmailMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/alert"
+                android:textSize="@dimen/activity_text_padding"
+                android:visibility="gone" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_intra_group_separation"
-        android:layout_below="@+id/textViewUserPasswordMessage"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/space4" />
+            <EditText
+                android:id="@+id/editTextOrgName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bayun_s3_card_edit_bg"
+                android:hint="@string/bayun_org_name_hint"
+                android:inputType="text"
+                android:minHeight="48dp"
+                android:textColor="@color/light_black"
+                android:textColorHint="@color/grey_300"
+                android:textSize="15sp"
+                android:visibility="gone" />
 
-    <Button
-        android:id="@+id/buttonLogIn"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/space4"
-        android:layout_centerHorizontal="true"
-        android:background="@drawable/button_selector"
-        android:onClick="logIn"
-        android:text="Sign in"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        android:textSize="@dimen/activity_button_text_size" />
+            <EditText
+                android:id="@+id/editTextUserId"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bayun_s3_card_edit_bg"
+                android:hint="@string/bayun_login_email_hint"
+                android:inputType="textEmailAddress"
+                android:minHeight="48dp"
+                android:textColor="@color/light_black"
+                android:textColorHint="@color/grey_300"
+                android:textSize="15sp" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_intra_group_separation"
-        android:layout_below="@+id/buttonLogIn"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/space5" />
+            <TextView
+                android:id="@+id/textViewUserIdMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/alert"
+                android:textSize="@dimen/activity_text_padding" />
 
-    <TextView
-        android:id="@+id/textViewUserForgotPassword"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/space5"
-        android:layout_alignParentEnd="true"
-        android:clickable="true"
-        android:onClick="changeCompany"
-        android:text="Set Company"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textColor="@color/button_default"
-        android:textSize="15dp" />
+            <TextView
+                android:id="@+id/textViewUserPasswordLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="@dimen/activity_text_size_small"
+                android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/textViewUserSignUp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/space5"
-        android:layout_alignParentStart="true"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="1dp"
-        android:clickable="true"
-        android:onClick="signUp"
-        android:text="Sign up"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textColor="@color/button_default"
-        android:textSize="15dp" />
+            <EditText
+                android:id="@+id/editTextUserPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bayun_s3_card_edit_bg"
+                android:hint="@string/password"
+                android:inputType="textPassword"
+                android:minHeight="48dp"
+                android:textColor="@color/light_black"
+                android:textColorHint="@color/grey_300"
+                android:textSize="15sp"
+                android:visibility="gone" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/activity_intra_group_separation"
-        android:layout_below="@+id/textViewUserSignUp"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/space6" />
+            <TextView
+                android:id="@+id/textViewUserPasswordMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/alert"
+                android:textSize="@dimen/activity_text_padding" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <CheckBox
-        android:id="@+id/chb_login_with_bayun_only"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/space6"
-        android:buttonTint="@color/button_default"
-        android:text="Login With Bayun Only"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textSize="15dp"
-        android:layout_marginLeft="-5dp"/>
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_set_org"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:thumbTint="@color/bayun_switch_thumb_tint"
+                    app:trackTint="@color/bayun_switch_track_tint" />
 
+                <TextView
+                    android:id="@+id/textView_set_org_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/bayun_set_org_member"
+                    android:textColor="@color/light_black"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_keep_signed_in"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    app:thumbTint="@color/bayun_switch_thumb_tint"
+                    app:trackTint="@color/bayun_switch_track_tint" />
 
-</RelativeLayout>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/bayun_keep_signed_in"
+                    android:textColor="@color/light_black"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_biometric_login"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    app:thumbTint="@color/bayun_switch_thumb_tint"
+                    app:trackTint="@color/bayun_switch_track_tint" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/bayun_biometric_login"
+                    android:textColor="@color/light_black"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_login_with_password"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:thumbTint="@color/bayun_switch_thumb_tint"
+                    app:trackTint="@color/bayun_switch_track_tint" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/bayun_login_with_password"
+                    android:textColor="@color/light_black"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/buttonLogIn"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bayun_btn_teal"
+                android:onClick="logIn"
+                android:text="@string/bayun_login_button"
+                android:textAllCaps="true"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Hidden until in-app account deletion exists (App Store / Play account-deletion rules). -->
+            <TextView
+                android:id="@+id/textViewRegisterBayun"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="signUp"
+                android:padding="4dp"
+                android:text="@string/bayun_register_account_link"
+                android:textColor="@color/background"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="16dp"
+                android:background="@color/bayun_card_border" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/meet_guest_title"
+                android:textColor="@color/bayun_ink"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/meet_guest_hint"
+                android:textColor="@color/grey_400"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/editTextGuestRoomId"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bayun_s3_card_edit_bg"
+                    android:hint="@string/meet_guest_room_hint"
+                    android:inputType="text"
+                    android:minHeight="48dp"
+                    android:textColor="@color/light_black"
+                    android:textColorHint="@color/grey_300"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/buttonJoinAsGuest"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bayun_btn_teal"
+                    android:minWidth="96dp"
+                    android:onClick="joinAsGuest"
+                    android:text="@string/meet_guest_join"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

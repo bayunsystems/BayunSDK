@@ -23,11 +23,13 @@ import com.bayun.util.Constants;
 import com.bayun.util.RecyclerItemClickListener;
 import com.bayun.util.Utility;
 import com.bayun.R;
-import com.bayun_module.Group;
-import com.bayun_module.GroupMember;
+import com.bayun.stubs.Group;
+import com.bayun.stubs.GroupMember;
+import com.bayunsystems.bayunsdk.BayunGroupDetails;
+import com.bayunsystems.bayunsdk.BayunGroupParticipant;
+import com.bayunsystems.bayunsdk.BayunSDK;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 
 /**
  * Activity shows all group members of the calling activity's group.
@@ -44,19 +46,6 @@ public class GroupMembersActivity extends AppCompatActivity {
     private ArrayList<GroupMember> membersList;
     private String groupId, groupName;
     private RelativeLayout progressBar;
-
-    private Handler.Callback getGroupByIdSuccessCallback = new Handler.Callback() {
-        @Override
-        public boolean handleMessage(Message message) {
-            runOnUiThread(() -> progressBar.setVisibility(View.GONE));
-            Group responseMap = (Group) message.getData().getSerializable(Constants.GET_GROUP);
-            groupName =  responseMap.groupName;
-            membersList = responseMap.groupMembers;
-            setListView();
-
-            return false;
-        }
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,10 +103,27 @@ public class GroupMembersActivity extends AppCompatActivity {
                                     groupMember.companyName = companyName;
                                     groupMember.companyEmployeeId = employeeId;
 
-                                    BayunApplication.bayunCore.removeFromGroup(groupId, groupMember,removeMemberSuccessCallback,
-                                            Utility.getDefaultFailureCallback(GroupMembersActivity.this,
-                                                    progressBar));
-                                    //update recyclerview
+                                    BayunSDK.Companion.getInstance().removeMemberFromGroup(
+                                            groupId,
+                                            groupMember.companyName,
+                                            groupMember.companyEmployeeId,
+                                            () -> {
+                                                removeMemberSuccessCallback.handleMessage(null);
+                                                return kotlin.Unit.INSTANCE;
+                                            },
+                                            error -> {
+                                                runOnUiThread(() -> {
+                                                    progressBar.setVisibility(View.GONE);
+                                                    Utility.displayToast(
+                                                            error != null && !error.isEmpty()
+                                                                    ? error
+                                                                    : "Failed to remove member",
+                                                            Toast.LENGTH_LONG
+                                                    );
+                                                });
+                                                return kotlin.Unit.INSTANCE;
+                                            }
+                                    );
                                     dialog.cancel();
                                 },
                                 (dialog, which) -> dialog.cancel());
@@ -127,8 +133,7 @@ public class GroupMembersActivity extends AppCompatActivity {
         recyclerView.setAdapter(groupMemberAdapter);
         setListView();
 
-        BayunApplication.bayunCore.getGroupById(groupId, getGroupByIdSuccessCallback,
-                Utility.getDefaultFailureCallback(GroupMembersActivity.this, progressBar));
+        loadGroupMembers();
     }
 
     @Override
@@ -166,6 +171,42 @@ public class GroupMembersActivity extends AppCompatActivity {
         });
     }
 
+    private void loadGroupMembers() {
+        BayunSDK.Companion.getInstance().getGroupById(
+                groupId,
+                details -> {
+                    applyGroupDetails(details);
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    Utility.displayToast(
+                            error != null && !error.isEmpty() ? error : "Failed to load group members",
+                            Toast.LENGTH_LONG
+                    );
+                    setEmptyView();
+                    });
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
+    }
+
+    private void applyGroupDetails(BayunGroupDetails details) {
+        runOnUiThread(() -> {
+            progressBar.setVisibility(View.GONE);
+            groupName = details.getGroupName();
+            membersList.clear();
+            for (BayunGroupParticipant participant : details.getGroupParticipants()) {
+                GroupMember member = new GroupMember();
+                member.companyEmployeeId = participant.getOrgMemberId();
+                member.companyName = participant.getOrgName();
+                membersList.add(member);
+            }
+            setListView();
+        });
+    }
+
     /*@Override
     public void onItemClick(View childView, int position) {
 
@@ -200,9 +241,10 @@ public class GroupMembersActivity extends AppCompatActivity {
                     parameters.put("companyName", companyName);
                     parameters.put("groupId", groupId);
 
-                    BayunApplication.bayunCore.removeGroupMember(parameters, removeMemberSuccessCallback,
-                            Utility.getDefaultFailureCallback(GroupMembersActivity.this,
-                                    progressBar));
+                    // Group features not yet available in new SDK - TODO: Implement when Group API is added
+                    // BayunApplication.bayunCore.removeGroupMember() call removed - Group API not in new SDK
+                    progressBar.setVisibility(View.GONE);
+                    Utility.displayToast("Remove member not yet available in new SDK", Toast.LENGTH_LONG);
                     //update recyclerview
                     dialog.cancel();
                 },

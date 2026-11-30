@@ -77,8 +77,7 @@ public class ViewFileActivity extends AbstractActivity implements NotificationCe
 
         String groupId = intent.getExtras().getString(Constants.GROUP_ID_EXTRA);
         if (groupId != null && !groupId.isEmpty()) {
-            bucketName = "bayun-group-" + groupId;
-            bucketName = bucketName.toLowerCase();
+            bucketName = Utility.sanitizeS3BucketName("bayun-group-" + groupId);
         }
         else {
             bucketName = BayunApplication.tinyDB.getString(Constants.S3_BUCKET_NAME);

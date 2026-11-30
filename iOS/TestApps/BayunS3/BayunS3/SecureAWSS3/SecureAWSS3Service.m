@@ -1,6 +1,9 @@
 //
 //  SecureAWSS3Sevice.m
-//  Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  
+//
+//  Created by Preeti-Gaur on 12/10/15.
+//  Copyright © 2016 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "SecureAWSS3Service.h"
@@ -173,7 +176,7 @@ static AWSSynchronizedMutableDictionary *_serviceClients = nil;
         if (task.result) {
             dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
             
-            [[BayunCore sharedInstance] unlockFile:request.downloadingFileURL success:^{
+            [[BayunSDK sharedInstance] unlockFile:request.downloadingFileURL success:^{
                 dispatch_semaphore_signal(semaphore);
             } failure:^(BayunError errorCode){
                 if (errorCode == BayunErrorAccessDenied) {

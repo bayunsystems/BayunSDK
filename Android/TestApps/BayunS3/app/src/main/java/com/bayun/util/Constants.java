@@ -28,7 +28,7 @@ public class Constants {
     public static final String FILE_SIZE_BYTE = "bytes";
     public static final String FILE_NAME_SPLIT_CHAR = "_";
     public static final int LIST_SIZE_EMPTY = 0;
-   public static final String COMPANY_NAME = "29Augc1";
+   public static final String COMPANY_NAME = "Bayun";
   
 
 
@@ -51,6 +51,14 @@ public class Constants {
     public static final String SHARED_PREFERENCES_LOGGED_IN = "logged_in";
     public static final String SHARED_PREFERENCES_OLD_ENCRYPTION_POLICY_ON_DEVICE = "old_encryption_policy";
     public static final String SHARED_PREFERENCES_IS_BAYUN_LOGGED_IN = "bayun_login";
+    /** Web LocalDataEncryptionMode.EXPLICIT_LOGOUT_MODE equivalent: persist session across app restarts. */
+    public static final String SHARED_PREFERENCES_KEEP_SIGNED_IN = "BayunKeepMeSignedIn";
+    /** Optional Face ID / biometric unlock before restoring a persisted session (default off). */
+    public static final String SHARED_PREFERENCES_BIOMETRIC_LOGIN = "BayunBiometricLogin";
+    /** Pre-login App Id override (WebRTC bayun_app_id parity). */
+    public static final String SHARED_PREFERENCES_BAYUN_APP_ID = "bayun_app_id";
+    /** Pre-login App Secret override (WebRTC bayun_app_secret parity). */
+    public static final String SHARED_PREFERENCES_BAYUN_APP_SECRET = "bayun_app_secret";
     public static final String SHARED_PREFERENCES_GROUP_ID_BEING_VIEWED = "idOfTheGroupBeingViewed";
     public static final String SHARED_PREFERENCES_KEY_GENERATION_POLICY_ON_DEVICE = "keyGenerationPolicyOnDevice";
     public static final String SHARED_PREFERENCES_CURRENT_ENCRYPTION_POLICY_ON_DEVICE = "encryptionPolicyOnDevice";

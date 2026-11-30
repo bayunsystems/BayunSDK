@@ -5,6 +5,12 @@
         <!-- Customize your theme here. -->
     </style>
 
+    <!-- List files: light status bar + dark system icons (API 23+); avoids invisible icons when bar stays white (e.g. SDK 35 edge-to-edge). -->
+    <style name="AppTheme.ListFiles" parent="AppTheme">
+        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
     <style name="PinBox">
         <item name="android:inputType">number</item>
         <item name="android:editable">false</item>

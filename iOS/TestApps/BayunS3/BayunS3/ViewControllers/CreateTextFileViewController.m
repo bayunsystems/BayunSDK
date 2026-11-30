@@ -3,7 +3,7 @@
 //  DemoPhase1
 //
 //  Created by Preeti Gaur on 29/05/2015.
-//  Copyright (c) 2023 Bayun Systems, Inc. All rights reserved.
+//  Copyright (c) 2015 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "CreateTextFileViewController.h"
@@ -172,27 +172,42 @@
         }
         
         [[AWSManager sharedInstance] uploadFile:[NSURL fileURLWithPath:self.lockedFilePath] bucketName:self.bucketName success:^{
-            
-            //remove the locked file after successful upload
-            NSError *error;
-            [[NSFileManager defaultManager] removeItemAtPath:self.lockedFilePath error:&error];
-            
-            [SVProgressHUD showSuccessWithStatus:[NSString stringWithFormat:@"%@ saved.",[self.lockedFilePath lastPathComponent]]];
-            [self.textView setEditable:NO];
-            [[NSNotificationCenter defaultCenter] postNotificationName:kNewFileCreated object:nil];
-            [self.navigationController popViewControllerAnimated:YES];
-            
+            // Upload callbacks arrive off the main thread (AWSTask / lockFile).
+            NSString *lockedPath = self.lockedFilePath;
+            NSString *savedName = [lockedPath lastPathComponent];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSError *error;
+                [[NSFileManager defaultManager] removeItemAtPath:lockedPath error:&error];
+
+                [SVProgressHUD showSuccessWithStatus:[NSString stringWithFormat:@"%@ saved.", savedName]];
+                [self.textView setEditable:NO];
+                [[NSNotificationCenter defaultCenter] postNotificationName:kNewFileCreated object:nil];
+                // Modal (Meet shell) vs push (legacy nav stack).
+                if (self.presentingViewController) {
+                    [self dismissViewControllerAnimated:YES completion:nil];
+                } else {
+                    [self.navigationController popViewControllerAnimated:YES];
+                }
+            });
         } failure:^(NSError *error) {
-            [SVProgressHUD dismiss];
-            if (error.code == SecureAWSS3TransferUtilityErrorUserInactive) {
-                [SVProgressHUD showErrorWithStatus:kErrorMsgUserInActive];
-            } else if (error.code == SecureAWSS3TransferUtilityErrorAccessDenied) {
-                [SVProgressHUD showErrorWithStatus:kErrorMsgAccessDenied];
-            } else if (error.code == SecureAWSS3TransferUtilityErrorNoInternetConnection) {
-                [SVProgressHUD showErrorWithStatus:kErrorMsgInternetConnection];
-            } else if (error.code == SecureAWSS3TransferUtilityErrorSomethingWentWrong) {
-                [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [SVProgressHUD dismiss];
+                if (error.code == SecureAWSS3TransferUtilityErrorUserInactive) {
+                    [SVProgressHUD showErrorWithStatus:kErrorMsgUserInActive];
+                } else if (error.code == SecureAWSS3TransferUtilityErrorAccessDenied) {
+                    [SVProgressHUD showErrorWithStatus:kErrorMsgAccessDenied];
+                } else if (error.code == SecureAWSS3TransferUtilityErrorNoInternetConnection) {
+                    [SVProgressHUD showErrorWithStatus:kErrorMsgInternetConnection];
+                } else if (error.code == SecureAWSS3TransferUtilityErrorSomethingWentWrong) {
+                    [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
+                } else {
+                    // Auth/session failures (e.g. refreshToken 401) surface here during lock+upload.
+                    NSString *msg = error.localizedDescription.length
+                        ? error.localizedDescription
+                        : kErrorMsgSomethingWentWrong;
+                    [SVProgressHUD showErrorWithStatus:msg];
+                }
+            });
         }];
     } else {
         [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
@@ -221,27 +236,30 @@
                 [AWSManager sharedInstance].delegate = self;
                 NSString *key = [NSString stringWithFormat:@"%@.txt",self.userProvidedFileName];
                 [[AWSManager sharedInstance] isFileExistsFor:key bucketName:self.bucketName success:^(BOOL isExists) {
-                    if (!isExists) {  // new file
-                        [self uploadTextFile];
-                    } else {
-                        [SVProgressHUD dismiss];
-                        [self updateTextViewFrame];
-                        
-                        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
-                                                                        message:kErrorMsgFileNameExists
-                                                                       delegate:self
-                                                              cancelButtonTitle:@"OK"
-                                                              otherButtonTitles:nil];
-                        alert.delegate = self;
-                        [alert show];
-                    }
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (!isExists) {  // new file
+                            [self uploadTextFile];
+                        } else {
+                            [SVProgressHUD dismiss];
+                            [self updateTextViewFrame];
+
+                            UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
+                                                                            message:kErrorMsgFileNameExists
+                                                                           delegate:self
+                                                                  cancelButtonTitle:@"OK"
+                                                                  otherButtonTitles:nil];
+                            alert.delegate = self;
+                            [alert show];
+                        }
+                    });
                 } failure:^(NSError *error) {
-                    if([[error.userInfo valueForKey:@"Code"] isEqualToString:@"AllAccessDisabled"]){
-                        
-                        [SVProgressHUD showErrorWithStatus:@"All access has been disabled"];
-                    } else {
-                        [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-                    }
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if ([[error.userInfo valueForKey:@"Code"] isEqualToString:@"AllAccessDisabled"]) {
+                            [SVProgressHUD showErrorWithStatus:@"All access has been disabled"];
+                        } else {
+                            [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
+                        }
+                    });
                 }];
             } else {
                 [alertView dismissWithClickedButtonIndex:0 animated:NO];

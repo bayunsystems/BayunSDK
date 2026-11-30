@@ -1,0 +1,14 @@
+# pkg-config file from libvpx v1.17.0
+prefix=/Users/varun/Documents/Projects/Bayun/bayuns3/BayunS3/Meet/Vendor/libvpx/prefix-iphoneos
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: vpx
+Description: WebM Project VPx codec implementation
+Version: 1.17.0
+Requires:
+Conflicts:
+Libs: -L${libdir} -lvpx -lm
+Libs.private: -lm -lpthread
+Cflags: -I${includedir}

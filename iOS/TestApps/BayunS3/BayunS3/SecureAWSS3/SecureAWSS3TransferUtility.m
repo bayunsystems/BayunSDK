@@ -1,6 +1,9 @@
 //
 //  SecureAWSS3TransferUtility.m
-//  Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  BayunS3
+//
+//  Created by Preeti Gaur on 05/07/16.
+//  Copyright © 2016 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "SecureAWSS3TransferUtility.h"
@@ -390,43 +393,93 @@ static SecureAWSS3TransferUtility *_defaultS3TransferUtility = nil;
                                               contentType:(NSString *)contentType
                                                expression:(AWSS3TransferUtilityUploadExpression *)expression
                                         completionHandler:(AWSS3TransferUtilityUploadCompletionHandlerBlock)completionHandler {
+    // Preserve the original AWS semantics:
+    // - Return an AWSTask that completes when the *upload* finishes.
+    // - Run Bayun lockFile first, then start the S3 upload only on success.
     if (!expression) {
         expression = [AWSS3TransferUtilityUploadExpression new];
     }
-    
-    __block AWSTask *task;
-    
-    dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
-    
-    [[BayunCore sharedInstance] lockFile:fileURL
-                        encryptionPolicy:self.encryptionPolicy
-                     keyGenerationPolicy:self.keyGenerationPolicy
-                                 groupId:self.groupId
-                                 success:^{
-        
-        task = [self internalUploadFile:fileURL
-                                 bucket:bucket
-                                    key:key
-                            contentType:contentType
-                             expression:expression
-                   temporaryFileCreated:NO
-                      completionHandler:completionHandler];
-        
-        dispatch_semaphore_signal(semaphore);
-    } failure:^(BayunError errorCode) {
-        if (completionHandler) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                NSError *error = [[NSError alloc] initWithDomain:SecureAWSS3TransferUtilityErrorDomain
-                                                            code:errorCode
-                                                        userInfo:nil];
-                AWSS3TransferUtilityUploadTask *task = [AWSS3TransferUtilityUploadTask new];
-                completionHandler(task,error);
-            });
-        }
-        dispatch_semaphore_signal(semaphore);
-    }];
-    dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
-    return task;
+
+    NSLog(@"[SecureAWSS3TransferUtility] uploadFile: Starting lockFile call");
+    CFAbsoluteTime startTime = CFAbsoluteTimeGetCurrent();
+
+    AWSTaskCompletionSource<AWSS3TransferUtilityUploadTask *> *tcs =
+    [AWSTaskCompletionSource taskCompletionSource];
+
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        NSLog(@"[SecureAWSS3TransferUtility] uploadFile: On background queue, calling lockFile");
+        NSLog(@"[S3] Bayun sessionId before lockFile: %@", [[BayunSDK sharedInstance] sessionId]);
+
+        [[BayunSDK sharedInstance] lockFile:fileURL
+                            encryptionPolicy:self.encryptionPolicy
+                         keyGenerationPolicy:self.keyGenerationPolicy
+                                     groupId:self.groupId
+                                     success:^{
+            CFAbsoluteTime endTime = CFAbsoluteTimeGetCurrent();
+            CFAbsoluteTime elapsedMs = (endTime - startTime) * 1000.0;
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: lockFile success callback fired after %.0f ms", elapsedMs);
+
+            // Verify file still exists after locking
+            BOOL fileExists = [[NSFileManager defaultManager] fileExistsAtPath:[fileURL path]];
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: File exists after lock: %@ at path: %@", fileExists ? @"YES" : @"NO", [fileURL path]);
+            
+            if (!fileExists) {
+                NSError *fileError = [NSError errorWithDomain:SecureAWSS3TransferUtilityErrorDomain
+                                                          code:SecureAWSS3TransferUtilityErrorUnknown
+                                                      userInfo:@{NSLocalizedDescriptionKey: @"File not found after locking"}];
+                [tcs trySetError:fileError];
+                if (completionHandler) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        AWSS3TransferUtilityUploadTask *task = [AWSS3TransferUtilityUploadTask new];
+                        completionHandler(task, fileError);
+                    });
+                }
+                return;
+            }
+
+            // Start the actual S3 upload and bridge its task into our completion source.
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: Starting AWS upload task...");
+            AWSTask<AWSS3TransferUtilityUploadTask *> *uploadTask =
+            [self internalUploadFile:fileURL
+                              bucket:bucket
+                                 key:key
+                         contentType:contentType
+                          expression:expression
+                temporaryFileCreated:NO
+                   completionHandler:completionHandler];
+
+            [uploadTask continueWithBlock:^id _Nullable(AWSTask<AWSS3TransferUtilityUploadTask *> *task) {
+                if (task.error) {
+                    NSLog(@"[SecureAWSS3TransferUtility] uploadFile: AWS upload task failed with error: %@ (domain: %@, code: %ld)", task.error.localizedDescription, task.error.domain, (long)task.error.code);
+                    [tcs trySetError:task.error];
+                } else {
+                    NSLog(@"[SecureAWSS3TransferUtility] uploadFile: AWS upload task succeeded");
+                    [tcs trySetResult:task.result];
+                }
+                return nil;
+            }];
+        } failure:^(BayunError errorCode) {
+            CFAbsoluteTime endTime = CFAbsoluteTimeGetCurrent();
+            CFAbsoluteTime elapsedMs = (endTime - startTime) * 1000.0;
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: lockFile failure callback fired after %.0f ms with error: %ld", elapsedMs, (long)errorCode);
+
+            NSError *error = [[NSError alloc] initWithDomain:SecureAWSS3TransferUtilityErrorDomain
+                                                        code:errorCode
+                                                    userInfo:nil];
+
+            // Call the original completion handler so callers relying on it still see the failure.
+            if (completionHandler) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    AWSS3TransferUtilityUploadTask *task = [AWSS3TransferUtilityUploadTask new];
+                    completionHandler(task, error);
+                });
+            }
+
+            [tcs trySetError:error];
+        }];
+    });
+
+    return tcs.task;
 }
 
 - (AWSTask<AWSS3TransferUtilityUploadTask *> *)internalUploadFile:(NSURL *)fileURL
@@ -577,7 +630,7 @@ static SecureAWSS3TransferUtility *_defaultS3TransferUtility = nil;
         dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
         if (data) {
             // unlock the data using Bayun unlockData method
-            [[BayunCore sharedInstance] unlockData:data success:^(NSData *data){
+            [[BayunSDK sharedInstance] unlockData:data success:^(NSData *data){
                 //Data unlocking completed
                 if (completionHandler) {
                     dispatch_async(dispatch_get_main_queue(), ^{
@@ -619,7 +672,7 @@ static SecureAWSS3TransferUtility *_defaultS3TransferUtility = nil;
         dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
         if (data) {
             // unlock the data using Bayun unlockData method
-            [[BayunCore sharedInstance] unlockData:data success:^(NSData *data){
+            [[BayunSDK sharedInstance] unlockData:data success:^(NSData *data){
                 //Data unlocking completed
                 if (completionHandler) {
                     dispatch_async(dispatch_get_main_queue(), ^{
@@ -642,7 +695,7 @@ static SecureAWSS3TransferUtility *_defaultS3TransferUtility = nil;
         }
         else if(location) {
             // unlock the file using Bayun unlockFile method
-            [[BayunCore sharedInstance] unlockFile:fileURL success:^{
+            [[BayunSDK sharedInstance] unlockFile:fileURL success:^{
                 //File unlocking completed
                 if (completionHandler) {
                     dispatch_async(dispatch_get_main_queue(), ^{

@@ -46,7 +46,7 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:visibility="gone"
-        android:text="@string/list_view_list_empty"/>
+        android:text="@string/group_files_empty"/>
 
     <RelativeLayout
         android:layout_width="match_parent"
@@ -57,10 +57,7 @@
         android:background="@color/progress_bar_bg"
         android:visibility="gone">
 
-        <ProgressBar
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_centerInParent="true" />
+        <include layout="@layout/include_loading_indicator" />
 
     </RelativeLayout>
 

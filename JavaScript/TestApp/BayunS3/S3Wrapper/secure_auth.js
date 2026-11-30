@@ -3,46 +3,57 @@ class SecureAuthentication {
     this.bayunCompanyName = bayunCompanyName;
   }
 
-  register = async (
-    sessionId,
-    companyEmployeeId,
-    email,
-    password,
-    registerBayunWithPwd
-  ) => {
-    if (registerBayunWithPwd == true) {
-      await signUp(sessionId, true, companyEmployeeId, email, password);
-    } else {
-      await signUp(sessionId, false, companyEmployeeId, email, password);
-    }
+  register = async (companyEmployeeId, email, password, registerWithPasscode) => {
+    return signUp(
+      registerWithPasscode,
+      companyEmployeeId,
+      email,
+      password,
+      this.bayunCompanyName
+    );
   };
 
-  login = async (
-    sessionId,
+  login = async (companyEmployeeId, email, password, loginWithPasscode) => {
+    return signIn(
+      loginWithPasscode,
+      companyEmployeeId,
+      email,
+      password,
+      this.bayunCompanyName
+    );
+  };
+
+  registerBayunOnly = async (
     companyEmployeeId,
     email,
     password,
-    loginWithPwd
+    registerWithPasscode
   ) => {
-    var session_Id;
-    if (loginWithPwd == true) {
-      session_Id = await signIn(
-        sessionId,
-        true,
-        companyEmployeeId,
-        email,
-        password
-      );
-    } else {
-      session_Id = await signIn(
-        sessionId,
-        false,
-        companyEmployeeId,
-        email,
-        password
-      );
+    const session = await registerBayun(
+      this.bayunCompanyName,
+      companyEmployeeId,
+      email,
+      password,
+      registerWithPasscode
+    );
+    if (session) {
+      bayunSession = session;
+      alert("Registered Successfully");
     }
-    return session_Id;
+    return session;
+  };
+
+  loginBayunOnly = async (companyEmployeeId, password, loginWithPasscode) => {
+    const session = await loginBayun(
+      this.bayunCompanyName,
+      companyEmployeeId,
+      password,
+      loginWithPasscode
+    );
+    if (session) {
+      bayunSession = session;
+    }
+    return session;
   };
 
   confirmSignUp = async (email, code) => {
@@ -71,18 +82,119 @@ class SecureAuthentication {
   };
 
   signOut = async () => {
-    //bayun sign out
-    bayunCoreInstance.logout(bayunSession);
+    const app = getBayunApp();
+    const session = bayunSession || (await app.restore());
+    if (session) {
+      await session.signOut();
+    }
+    bayunSession = null;
     console.log("User Signed Out");
   };
 }
 
+function bayunCredentials() {
+  const source =
+    typeof BayunConstants !== "undefined" ? BayunConstants : Constants;
+  return {
+    appId: source.BAYUN_APP_ID,
+    appSecret: source.BAYUN_APP_SECRET,
+    baseURL: source.BASE_URL,
+    serverPublicKey: source.BAYUN_SERVER_PUBLIC_KEY,
+  };
+}
+
+function bayunMessage(error) {
+  const messages = Bayun.errors && Bayun.errors.userMessages;
+  return (messages && messages[error]) || String(error);
+}
+
+function getBayunApp() {
+  if (bayunApp) {
+    return bayunApp;
+  }
+  bayunApp = Bayun.initialize(bayunCredentials());
+  bayunApp.onSessionEnded(() => {
+    bayunSession = null;
+  });
+  return bayunApp;
+}
+
+async function registerBayun(
+  orgName,
+  orgMemberId,
+  email,
+  passcode,
+  withPasscode
+) {
+  return withAuthorization(
+    orgName,
+    orgMemberId,
+    withPasscode ? passcode : undefined,
+    (app) => {
+      const options = { orgName, orgMemberId, staySignedIn: false };
+      if (withPasscode) {
+        options.passcode = passcode;
+      } else {
+        options.email = email;
+        options.isOrgOwnedEmail = true;
+      }
+      return app.register(options);
+    }
+  );
+}
+
+async function loginBayun(orgName, orgMemberId, passcode, withPasscode) {
+  return withAuthorization(
+    orgName,
+    orgMemberId,
+    withPasscode ? passcode : undefined,
+    (app) => {
+      const options = {
+        orgName,
+        orgMemberId,
+        staySignedIn: false,
+      };
+      if (withPasscode) {
+        options.passcode = passcode;
+        options.autoCreateMember = false;
+      }
+      return app.signIn(options);
+    }
+  );
+}
+
+async function withAuthorization(orgName, orgMemberId, passcode, action) {
+  let app;
+  try {
+    app = getBayunApp();
+    return await action(app);
+  } catch (error) {
+    if (error !== Bayun.errors.ERROR_MEMBER_AUTHORIZATION_IS_PENDING) {
+      alert(bayunMessage(error));
+      console.error(error);
+      return null;
+    }
+  }
+  try {
+    await app.authorizeMember({ orgName, orgMemberId });
+    const signIn = { orgName, orgMemberId, staySignedIn: false };
+    if (passcode) {
+      signIn.passcode = passcode;
+    }
+    return await app.signIn(signIn);
+  } catch (error) {
+    alert(bayunMessage(error));
+    console.error(error);
+    return null;
+  }
+}
+
 async function signUp(
-  sessionId,
-  registerBayunWithPwd,
+  registerWithPasscode,
   personalname,
   email,
-  password
+  password,
+  orgName
 ) {
   let poolData = {
     UserPoolId: _config.cognito.userPoolId, // Your user pool id here
@@ -114,35 +226,44 @@ async function signUp(
   attributeList.push(attributeEmail);
   attributeList.push(attributePersonalName);
 
-  let bayunData = {
-    companyEmployeeId: personalname,
-    email: email,
-    password: password,
-    sessionId: sessionId,
-  };
+  return new Promise((resolve, reject) => {
+    userPool.signUp(email, password, attributeList, null, function (err, result) {
+      if (err) {
+        console.log(err.message);
+        alert(err.message || JSON.stringify(err));
+        reject(err);
+        return;
+      }
+      cognitoUser = result.user;
+      console.log("user name is " + cognitoUser.getUsername());
 
-  userPool.signUp(email, password, attributeList, null, function (err, result) {
-    if (err) {
-      //error while signing up
-      console.log(err.message);
-      console.log("result", result);
-      alert(err.message || JSON.stringify(err));
-      return;
-    }
-    //user has successfull signed up
-    cognitoUser = result.user;
-    console.log("User Details: ", cognitoUser);
-    console.log("user name is " + cognitoUser.getUsername());
-
-    registerSuccessHandler(
-      registerBayunWithPwd,
-      cognitoUser.getUsername(),
-      bayunData
-    );
+      registerBayun(
+        orgName,
+        personalname,
+        email,
+        password,
+        registerWithPasscode
+      )
+        .then((session) => {
+          if (session) {
+            bayunSession = session;
+            alert("Registered Successfully");
+            location.replace("./verification.html");
+          }
+          resolve(session);
+        })
+        .catch(reject);
+    });
   });
 }
 
-async function signIn(session_Id, LoginWithPwd, personalname, email, password) {
+async function signIn(
+  loginWithPasscode,
+  personalname,
+  email,
+  password,
+  orgName
+) {
   var authenticationData = {
     Username: email,
     Password: password,
@@ -166,52 +287,44 @@ async function signIn(session_Id, LoginWithPwd, personalname, email, password) {
 
   var cognitoUser = new AmazonCognitoIdentity.CognitoUser(userData);
 
-  let bayunData = {
-    companyEmployeeId: personalname,
-    email: email,
-    password: password,
-    session_Id: session_Id,
-  };
-
   if (cognitoUser) {
     localStorage.setItem("LoggedInUser", userPool.getCurrentUser());
   }
 
-  let sessionId;
-  await authenticateUser(
-    cognitoUser,
-    authenticationDetails,
-    LoginWithPwd,
-    bayunData
-  )
-    .then((session) => {
-      sessionId = session;
-    })
-    .catch((error) => {
-      console.log(error);
-    });
-
-  return sessionId;
+  try {
+    return await authenticateUser(
+      cognitoUser,
+      authenticationDetails,
+      loginWithPasscode,
+      personalname,
+      password,
+      orgName
+    );
+  } catch (error) {
+    console.log(error);
+    return null;
+  }
 }
 
-async function authenticateUser(
+function authenticateUser(
   cognitoUser,
   authenticationDetails,
-  LoginWithPwd,
-  bayunData
+  loginWithPasscode,
+  personalname,
+  password,
+  orgName
 ) {
   return new Promise((resolve, reject) => {
     cognitoUser.authenticateUser(authenticationDetails, {
-      onSuccess: async function (result) {
-        var accessToken = result.getAccessToken().getJwtToken();
-        console.log("accessToken :", accessToken);
-
-        let session = await signInSuccessHandler(
-          accessToken,
-          LoginWithPwd,
-          bayunData
-        );
-        resolve(session);
+      onSuccess: function () {
+        loginBayun(orgName, personalname, password, loginWithPasscode)
+          .then((session) => {
+            if (session) {
+              bayunSession = session;
+            }
+            resolve(session);
+          })
+          .catch(reject);
       },
       onFailure: function (err) {
         reject(err);
@@ -221,196 +334,6 @@ async function authenticateUser(
   });
 }
 
-async function registerSuccessHandler(registerBayunWithPwd, email, bayunData) {
-  if (email != null) {
-    if (registerBayunWithPwd) {
-      await registerBayun(
-        bayunData.sessionId,
-        bayunCompanyName,
-        bayunData.companyEmployeeId,
-        bayunData.email,
-        bayunData.password,
-        true
-      );
-    } else {
-      await registerBayun(
-        bayunData.sessionId,
-        bayunCompanyName,
-        bayunData.companyEmployeeId,
-        bayunData.email,
-        bayunData.password,
-        false
-      );
-    }
-  }
-}
-
-async function signInSuccessHandler(accessToken, LoginWithPwd, bayunData) {
-  var sessionid;
-  if (accessToken != null) {
-    if (LoginWithPwd) {
-      sessionid = await loginBayun(
-        bayunData.session_Id,
-        bayunCompanyName,
-        bayunData.companyEmployeeId,
-        bayunData.password,
-        true
-      );
-    } else {
-      sessionid = await loginBayun(
-        bayunData.session_Id,
-        bayunCompanyName,
-        bayunData.companyEmployeeId,
-        bayunData.password,
-        false
-      );
-    }
-  }
-  return sessionid;
-}
-
-async function registerBayun(
-  sessionId,
-  bayunCompanyName,
-  companyEmployeeId,
-  email,
-  password,
-  withPassword
-) {
-  if (withPassword) {
-    await bayunCoreInstance.registerEmployeeWithPassword(
-      sessionId, //window.sessionId
-      bayunCompanyName,
-      companyEmployeeId,
-      password,
-      authorizeEmployeeCallback,
-      registerSuccessCallback,
-      registerFailureCallback
-    );
-  } else {
-    await bayunCoreInstance.registerEmployeeWithoutPassword(
-      sessionId, //window.sessionId
-      bayunCompanyName,
-      companyEmployeeId,
-      email,
-      true,
-      authorizeEmployeeCallback,
-      null,
-      null,
-      null,
-      registerSuccessCallback,
-      registerFailureCallback
-    );
-  }
-  return bayunSession;
-}
-
-async function loginBayun(
-  sessionId,
-  bayunCompanyName,
-  companyEmployeeId,
-  password,
-  withPassword
-) {
-  if (withPassword) {
-    await bayunCoreInstance.loginWithPassword(
-      sessionId, //window.sessionId
-      bayunCompanyName,
-      companyEmployeeId,
-      password,
-      false, //autoCreateEmployee,
-      null, //securityQuestionsCallback,
-      null, //passphraseCallback,
-      onLoginSuccessCallback,
-      onLoginFailureCallback
-    );
-  } else {
-    await bayunCoreInstance.loginWithoutPassword(
-      sessionId, //window.sessionId,
-      bayunCompanyName,
-      companyEmployeeId,
-      null,
-      null,
-      onLoginSuccessCallback,
-      onLoginFailureCallback
-    );
-  }
-  return bayunSession;
-}
-
-const registerSuccessCallback = (data) => {
-  console.log("onRegisterSuccess");
-  if (data.employeeAlreadyExists) {
-    console.error(ErrorConstants.EMPLOYEE_ALREADY_EXISTS);
-    alert(ErrorConstants.EMPLOYEE_ALREADY_EXISTS);
-    return;
-  }
-  if (data.sessionId) {
-    alert("Registered Successfully");
-    console.log("sessionID: ", data.sessionId);
-    bayunSession = data.sessionId;
-
-    location.replace("./verification.html");
-    return bayunSession;
-  }
-};
-
-const authorizeEmployeeCallback = (data) => {
-  console.log("In authorizeEmployeeCallback");
-  if (data.sessionId) {
-    if (
-      data.authenticationResponse ==
-      BayunCore.AuthenticateResponse.AUTHORIZATION_PENDING
-    ) {
-      // You will get employeePublicKey on data.employeePublicKey
-      console.log(data);
-      bayunCoreInstance.authorizeEmployee(
-        data.sessionId,
-        data.employeePublicKey,
-        onLoginSuccessCallback,
-        onLoginFailureCallback
-      );
-      console.log("after call");
-    }
-  }
-};
-
-const registerFailureCallback = (error) => {
-  console.log("onRegisterFailure");
-  console.error(error);
-};
-
-const onLoginFailureCallback = (error) => {
-  console.error(error);
-  console.log("login fail");
-};
-
-const onLoginSuccessCallback = async (data) => {
-  console.log("data = ", data);
-  if (data.sessionId) {
-    console.log("sessionId: ", data.sessionId);
-    console.log("login success");
-    bayunSession = data.sessionId;
-
-    window.location.replace("./test.html");
-  }
-};
-
-function initBayunCore() {
-  bayunCoreInstance = BayunCore.init(
-    BayunConstants.BAYUN_APP_ID,
-    BayunConstants.BAYUN_APP_SECRET,
-    BayunConstants.BAYUN_APP_SALT,
-    localStorageModeBayun,
-    BayunConstants.BASE_URL,
-    BayunConstants.BAYUN_SERVER_PUBLIC_KEY,
-    BayunConstants.ENABLE_FACE_RECOGNITION
-  );
-  console.log("Instanciated_BayunCore_Object_Cognito");
-}
-
 let AWSCognitoUser;
-let bayunCoreInstance;
+let bayunApp;
 let bayunSession;
-var localStorageMode = BayunCore.LocalDataEncryptionMode.SESSION_MODE;
-initBayunCore();

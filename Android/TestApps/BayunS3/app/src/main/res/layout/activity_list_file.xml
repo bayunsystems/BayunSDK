@@ -1,73 +1,367 @@
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vertical LinearLayout shell — avoids RelativeLayout+include positioning bugs (topbar mid-screen). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    >
-    <RelativeLayout
-        android:id="@+id/activity_list_file_navigation_bar"
-        android:layout_width="fill_parent"
-        android:layout_height="44dp"
-        android:padding="5dp"
-        android:background="@color/background">
+    android:background="@color/bayun_page_bg"
+    android:fitsSystemWindows="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
-            android:text="@string/files"
-            android:textColor="@android:color/white"
-            android:textSize="20sp" />
-
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentRight="true"
-            android:layout_centerVertical="true"
-            android:clickable="true"
-            android:onClick="createNewFileClick"
-            android:text="@string/create_new_file"
-            android:textColor="@android:color/white"
-            android:textSize="20sp" />
-
-    </RelativeLayout>
-
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefreshLayout"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-          android:layout_below="@+id/activity_list_file_navigation_bar">
+        android:orientation="vertical">
 
-        <!-- A RecyclerView with some commonly used attributes -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/list_files_recycler_view"
-            android:scrollbars="vertical"
+        <!-- Top bar -->
+        <RelativeLayout
+            android:id="@+id/meet_topbar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="56dp"
+            android:background="@color/white"
+            android:elevation="2dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+            <TextView
+                android:id="@+id/meet_topbar_menu"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:onClick="optionsMenuClick"
+                android:text="☰"
+                android:textColor="@color/bayun_ink"
+                android:textSize="22sp" />
 
-    <TextView
-        android:id="@+id/empty_view"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:visibility="gone"
-        android:text="@string/list_view_list_empty"/>
+            <TextView
+                android:id="@+id/meet_topbar_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="4dp"
+                android:layout_toEndOf="@id/meet_topbar_menu"
+                android:text="@string/meet_tab_meetings"
+                android:textColor="@color/bayun_ink"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <!-- Account menu chip: initials + chevron so it reads as tappable (not a static badge). -->
+            <LinearLayout
+                android:id="@+id/meet_topbar_account_button"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bayun_account_chip"
+                android:clickable="true"
+                android:contentDescription="@string/meet_accounts_menu"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/meet_topbar_avatar"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bayun_avatar_circle"
+                    android:gravity="center"
+                    android:text="BM"
+                    android:textColor="@color/bayun_teal_dark"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/bayun_ic_chevron_down" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_alignParentBottom="true"
+                android:background="@color/bayun_line" />
+        </RelativeLayout>
+
+        <!-- Tab content -->
+        <FrameLayout
+            android:id="@+id/meet_shell_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- Meetings tab (inlined so content always lays out) -->
+            <ScrollView
+                android:id="@+id/tab_meetings"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/bayun_page_bg"
+                android:fillViewport="true"
+                android:padding="16dp"
+                android:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/meet_tab_meetings"
+                        android:textColor="@color/bayun_ink"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/meet_home_section_subtitle"
+                        android:textColor="@color/bayun_muted"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/button_join_meeting"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bayun_btn_outline_teal"
+                            android:backgroundTint="@null"
+                            android:onClick="joinMeetingClick"
+                            android:text="@string/meet_join_with_room_id"
+                            android:textAllCaps="false"
+                            android:textColor="@color/bayun_teal_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/button_create_meeting"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bayun_btn_teal"
+                            android:backgroundTint="@null"
+                            android:onClick="createMeetingClick"
+                            android:text="@string/meet_create_secure_meeting"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- Files tab -->
+            <LinearLayout
+                android:id="@+id/tab_files"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/meet_tab_files"
+                    android:textColor="@color/bayun_ink"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/meet_files_subtitle"
+                    android:textColor="@color/bayun_muted"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/button_upload_file"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bayun_btn_teal"
+                    android:backgroundTint="@null"
+                    android:onClick="uploadFileClick"
+                    android:text="@string/meet_upload"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_weight="1">
+
+                    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                        android:id="@+id/swipeRefreshLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/list_files_recycler_view"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clipToPadding="false"
+                            android:paddingBottom="20dp"
+                            android:scrollbars="vertical" />
+                    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+                    <TextView
+                        android:id="@+id/empty_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:text="@string/list_view_list_empty"
+                        android:textColor="@color/grey_400"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Admin tab -->
+            <ScrollView
+                android:id="@+id/tab_admin"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/bayun_page_bg"
+                android:fillViewport="true"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bayun_home_card_bg"
+                    android:orientation="vertical"
+                    android:padding="24dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/meet_admin_title"
+                        android:textColor="@color/bayun_ink"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/meet_admin_subtitle"
+                        android:textColor="@color/bayun_muted"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="20dp"
+                        android:background="@drawable/bayun_btn_teal"
+                        android:backgroundTint="@null"
+                        android:onClick="adminClick"
+                        android:text="@string/meet_open_admin"
+                        android:textAllCaps="false"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </ScrollView>
+        </FrameLayout>
+
+        <!-- Bottom nav: Meetings | Files | Admin (Chats removed until ready) -->
+        <LinearLayout
+            android:id="@+id/meet_bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:elevation="8dp"
+            android:orientation="vertical"
+            android:paddingBottom="8dp">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/bayun_line" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="6dp">
+
+                <TextView
+                    android:id="@+id/meet_nav_meetings"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bayun_bottom_nav_item_active"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:text="@string/meet_nav_meetings"
+                    android:textColor="@color/bayun_teal_dark"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/meet_nav_files"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bayun_bottom_nav_item"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:text="@string/meet_nav_files"
+                    android:textColor="@color/bayun_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/meet_nav_admin"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bayun_bottom_nav_item"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:text="@string/meet_nav_admin"
+                    android:textColor="@color/bayun_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 
     <RelativeLayout
+        android:id="@+id/progressBar"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:id="@+id/progressBar"
+        android:background="@color/progress_bar_bg"
         android:clickable="true"
         android:focusable="true"
-        android:background="@color/progress_bar_bg"
         android:visibility="gone">
 
-        <ProgressBar
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_centerInParent="true" />
-
+        <include layout="@layout/include_loading_indicator" />
     </RelativeLayout>
 
-</RelativeLayout>
+</FrameLayout>

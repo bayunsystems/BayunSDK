@@ -5,7 +5,9 @@
 package com.bayun.S3wrapper;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Handler;
+import android.os.Message;
 
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferListener;
 import com.amazonaws.mobileconnectors.s3.transferutility.TransferObserver;
@@ -15,10 +17,12 @@ import com.amazonaws.services.s3.AmazonS3;
 import com.bayun.R;
 import com.bayun.app.BayunApplication;
 import com.bayun.util.Constants;
-import com.bayun_module.BayunCore;
-import com.bayun_module.util.BayunException;
+import com.bayunsystems.bayunsdk.BayunSDK;
+import kotlin.Unit;
 
 import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
 
 
 /**
@@ -39,7 +43,7 @@ import java.io.File;
  *
  *     public void onError(int id, Exception ex) {
  *     }
- * });
+ * } });
  *
  *
  *
@@ -47,8 +51,23 @@ import java.io.File;
 
 public class SecureTransferUtility extends TransferUtility {
 
-    private final BayunCore bayunCore;
+    // Encryption Policy constants (matching BayunEnums.h)
+    public static final int ENCRYPTION_POLICY_NONE = 0;
+    public static final int ENCRYPTION_POLICY_DEFAULT = 1;
+    public static final int ENCRYPTION_POLICY_COMPANY = 2;
+    public static final int ENCRYPTION_POLICY_EMPLOYEE = 3;
+    public static final int ENCRYPTION_POLICY_GROUP = 4;
+    public static final int ENCRYPTION_POLICY_GROUP_ASYMMETRIC = 5;
+
+    // Key Generation Policy constants (matching BayunEnums.h)
+    public static final int KEY_GENERATION_POLICY_DEFAULT = 0;
+    public static final int KEY_GENERATION_POLICY_STATIC = 1;
+    public static final int KEY_GENERATION_POLICY_ENVELOPE = 2;
+    public static final int KEY_GENERATION_POLICY_CHAIN = 3;
+
     private final Context context;
+    // Track files that are already locked (to skip re-locking during upload)
+    private static final Set<String> lockedFilePaths = new HashSet<>();
 
     /**
      * Constructs a new TransferUtility specifying the client to use and
@@ -61,9 +80,7 @@ public class SecureTransferUtility extends TransferUtility {
     public SecureTransferUtility(AmazonS3 s3, Context context) {
         super(s3, context);
         this.context = context;
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -87,17 +104,64 @@ public class SecureTransferUtility extends TransferUtility {
             return false;
         };
 
+        String filePath = file.getAbsolutePath();
+        
+        // Check if file is already locked (skip lock step if so)
+        if (lockedFilePaths.contains(filePath)) {
+            // File is already locked, skip lock step and proceed directly to upload
+            android.util.Log.d("SecureTransferUtility", "File already locked, skipping lock step: " + filePath);
+            postSuccessCallback(context, success);
+            return;
+        }
+
         String groupId = null;
-       int encryptionPolicyOnDevice = getEncryptionPolicyOnDevice();
+        int encryptionPolicyOnDevice = getEncryptionPolicyOnDevice();
 
-
-        if (encryptionPolicyOnDevice == BayunCore.ENCRYPTION_POLICY_GROUP
-                || encryptionPolicyOnDevice == BayunCore.ENCRYPTION_POLICY_GROUP_ASYMMETRIC) {
+        if (encryptionPolicyOnDevice == ENCRYPTION_POLICY_GROUP
+                || encryptionPolicyOnDevice == ENCRYPTION_POLICY_GROUP_ASYMMETRIC) {
             groupId = getGroupId();
         }
 
-        bayunCore.lockFile(file.getAbsolutePath(), encryptionPolicyOnDevice, getKeyGenerationPolicyOnDevice(),
-                groupId, success, failure);
+        // Use new BayunSDK API with callbacks
+        // Note: getInstance() is a Kotlin companion object method, accessible from Java
+        BayunSDK.Companion.getInstance().lockFile(
+                filePath,
+                encryptionPolicyOnDevice,
+                getKeyGenerationPolicyOnDevice(),
+                groupId,
+                lockedFilePath -> {
+                    postSuccessCallback(context, success);
+                    return Unit.INSTANCE;
+                },
+                error -> {
+                    postFailureCallback(context, failure, error);
+                    return Unit.INSTANCE;
+                }
+        );
+    }
+    
+    /**
+     * Mark a file as locked (to skip re-locking during upload).
+     * This should be called after detecting that a file is already locked.
+     *
+     * @param filePath The absolute path of the locked file
+     */
+    public static void markFileAsLocked(String filePath) {
+        if (filePath != null) {
+            lockedFilePaths.add(filePath);
+        }
+    }
+    
+    /**
+     * Clear the locked file marker for a file.
+     * This should be called after unlocking a file.
+     *
+     * @param filePath The absolute path of the file
+     */
+    public static void clearLockedFileMarker(String filePath) {
+        if (filePath != null) {
+            lockedFilePaths.remove(filePath);
+        }
     }
 
     /**
@@ -124,9 +188,9 @@ public class SecureTransferUtility extends TransferUtility {
      * @return encryption policy saved on device
      */
     public static int getEncryptionPolicyOnDevice() {
-        // code for default encryptionPolicy is 1
+        // default encryption policy is Company (2) to match iOS and Android TestActivity
         return BayunApplication.tinyDB.getInt(Constants.SHARED_PREFERENCES_CURRENT_ENCRYPTION_POLICY_ON_DEVICE,
-                1);
+                2);
     }
 
     /**
@@ -145,9 +209,9 @@ public class SecureTransferUtility extends TransferUtility {
      * @return Key generation policy
      */
     public static int getKeyGenerationPolicyOnDevice() {
-        // code for default KGP is 0
+        // default key generation policy is Static (1) to match iOS and Android TestActivity
         return BayunApplication.tinyDB.getInt(Constants.SHARED_PREFERENCES_KEY_GENERATION_POLICY_ON_DEVICE,
-                0);
+                1);
     }
 
     /**
@@ -189,6 +253,32 @@ public class SecureTransferUtility extends TransferUtility {
      * @param listener A TransferListener used to receive notification.
      * @param transferObserver the pbserver to which listener is to be attached.
      */
+    // Helper methods to post callbacks to UI thread
+    private void postSuccessCallback(Context context, Handler.Callback callback) {
+        Handler handler = new Handler(context.getMainLooper());
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                Message msg = new Message();
+                callback.handleMessage(msg);
+            }
+        });
+    }
+
+    private void postFailureCallback(Context context, Handler.Callback callback, String error) {
+        Handler handler = new Handler(context.getMainLooper());
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                Message msg = new Message();
+                Bundle bundle = new Bundle();
+                bundle.putString(Constants.ERROR, error);
+                msg.setData(bundle);
+                callback.handleMessage(msg);
+            }
+        });
+    }
+
     private void setDownloadTransferListener(final TransferListener listener,
                                              final TransferObserver transferObserver) {
         if (transferObserver != null) {
@@ -196,24 +286,18 @@ public class SecureTransferUtility extends TransferUtility {
                 @Override
                 public void onStateChanged(int id, TransferState state) {
                     if (state.equals(TransferState.COMPLETED)) {
-                        BayunCore bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);;
-                        try {
-                            Handler.Callback unlockSuccess = msg -> {
-                                listener.onStateChanged(id, state);
-                                return false;
-                            };
-
-                            Handler.Callback unlockFailure = msg -> {
-                                listener.onError(id, new Exception(msg.getData().getString(Constants.ERROR)));
-                                return false;
-                            };
-
-                            bayunCore.unlockFile(transferObserver.getAbsoluteFilePath(), unlockSuccess,
-                                    unlockFailure);
-                        } catch (BayunException exception) {
-                            listener.onError(id, exception);
-                        }
+                        // Use new BayunSDK API
+                        BayunSDK.Companion.getInstance().unlockFile(
+                                transferObserver.getAbsoluteFilePath(),
+                                unlockedFilePath -> {
+                                    listener.onStateChanged(id, state);
+                                    return Unit.INSTANCE;
+                                },
+                                error -> {
+                                    listener.onError(id, new Exception(error));
+                                    return Unit.INSTANCE;
+                                }
+                        );
                     } else {
                         listener.onStateChanged(id, state);
                     }

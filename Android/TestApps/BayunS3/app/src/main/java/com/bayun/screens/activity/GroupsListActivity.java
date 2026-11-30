@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 
 import com.bayun.R;
 import com.google.android.material.tabs.TabLayout;
@@ -30,7 +31,8 @@ import com.bayun.app.BayunApplication;
 import com.bayun.screens.fragments.MyGroupsFragment;
 import com.bayun.screens.fragments.PublicGroupsFragment;
 import com.bayun.util.Utility;
-import com.bayun_module.BayunCore.GroupType;
+import com.bayunsystems.bayunsdk.BayunGroupType;
+import com.bayunsystems.bayunsdk.BayunSDK;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,28 +50,16 @@ public class GroupsListActivity extends AppCompatActivity {
     private Dialog dialog;
     private int selectedTabIndex;
 
-    //create group callback
-    private Handler.Callback createGroupSuccessCallback = message -> {
-        runOnUiThread(() -> {
-            progressBar.setVisibility(View.GONE);
-
-            if (selectedTabIndex == 0) {
-                myGroupsFragment.updateRecyclerView();
-            }
-            else if (selectedTabIndex == 1) {
-                publicGroupsFragment.updateRecyclerView();
-            }
-            dialog.dismiss();
-
-            Utility.displayToast("Group created successfully.", Toast.LENGTH_LONG);
-        });
-
-        return false;
-    };
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!BayunSDK.Companion.getInstance().canAccessGroups()) {
+            Intent home = new Intent(this, ListFilesActivity.class);
+            home.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(home);
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_groups_list);
         myGroupsFragment = new MyGroupsFragment();
         publicGroupsFragment = new PublicGroupsFragment();
@@ -177,16 +167,41 @@ public class GroupsListActivity extends AppCompatActivity {
             String selectedGroupType = spinner.getSelectedItem().toString();
             String groupName = ((EditText)dialog.findViewById(R.id.dialog_group_name)).getText().toString();
 
-            if (selectedGroupType.equalsIgnoreCase(GroupType.PUBLIC.toString())) {
-                BayunApplication.bayunCore.createGroup(groupName, GroupType.PUBLIC,
-                        createGroupSuccessCallback, Utility.getDefaultFailureCallback(GroupsListActivity.this,
-                                progressBar));
+            if (groupName.trim().isEmpty()) {
+                progressBar.setVisibility(View.GONE);
+                Utility.displayToast("Group name is required.", Toast.LENGTH_LONG);
+                return;
             }
-            else {
-                BayunApplication.bayunCore.createGroup(groupName, GroupType.PRIVATE,
-                        createGroupSuccessCallback, Utility.getDefaultFailureCallback(GroupsListActivity.this,
-                                progressBar));
-            }
+
+            BayunGroupType bayunGroupType = "Private".equalsIgnoreCase(selectedGroupType)
+                    ? BayunGroupType.Private
+                    : BayunGroupType.Public;
+
+            BayunSDK.Companion.getInstance().createGroup(
+                    groupName.trim(),
+                    bayunGroupType,
+                    groupId -> {
+                        Handler handler = new Handler(Looper.getMainLooper());
+                        handler.post(() -> {
+                            progressBar.setVisibility(View.GONE);
+                            if (selectedTabIndex == 0) {
+                                myGroupsFragment.updateRecyclerView();
+                            } else if (selectedTabIndex == 1) {
+                                publicGroupsFragment.updateRecyclerView();
+                            }
+                            Utility.displayToast("Group created successfully.", Toast.LENGTH_LONG);
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    },
+                    error -> {
+                        Handler handler = new Handler(Looper.getMainLooper());
+                        handler.post(() -> {
+                            progressBar.setVisibility(View.GONE);
+                            Utility.displayToast(error, Toast.LENGTH_LONG);
+                        });
+                        return kotlin.Unit.INSTANCE;
+                    }
+            );
         });
 
         dialog.show();

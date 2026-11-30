@@ -1,13 +1,16 @@
 //
-// SecureAWSS3Sevice.h
-// Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  SecureAWSS3Sevice.h
+//  
+//
+//  Created by Preeti-Gaur on 12/10/15.
+//  Copyright © 2016 Bayun Systems, Inc. All rights reserved.
 //
 
 #import <Foundation/Foundation.h>
 #import <AWSCore/AWSCore.h>
 #import "AWSS3Model.h"
 #import <AWSS3/AWSS3Service.h>
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 
 typedef NS_ENUM(NSInteger, SecureAWSS3ServiceErrorType) {
     SecureAWSS3ServiceErrorUnknown,

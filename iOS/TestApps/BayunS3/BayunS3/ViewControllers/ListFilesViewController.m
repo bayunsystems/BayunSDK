@@ -7,11 +7,14 @@
 //
 
 #import "ListFilesViewController.h"
+#import "MeetCallViewController.h"
+#import "BayunMeetRoomCoordinator.h"
+#import "BayunS3AuthFormChrome.h"
 #import "CreateTextFileViewController.h"
 #import <AWSS3/AWSS3Model.h>
 #import <AssetsLibrary/AssetsLibrary.h>
 #import <QuickLook/QuickLook.h>
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 #import "ALAlertBanner.h"
 #import "AWSManager.h"
 #import "AppDelegate.h"
@@ -20,10 +23,13 @@
 #import "DLAVAlertViewTheme.h"
 #import "DLAVAlertView.h"
 #import "MKDropdownMenu.h"
-#import <Bayun/BayunCore.h>
 #import "SecureAuthentication.h"
 #import "GroupsViewController.h"
 #import "SecureAWSS3TransferUtility.h"
+#import "Constants.h"
+#import "BayunAccountRegistry.h"
+#import <BayunSDK/BayunSDK.h>
+#import <BayunSDK/BayunSessionCoordinator.h>
 
 @interface ListFilesViewController ()<AWSManagerDelegate, UITableViewDelegate, UITableViewDataSource, UIActionSheetDelegate ,UIDocumentPickerDelegate,UIDocumentMenuDelegate,UIImagePickerControllerDelegate,UINavigationControllerDelegate,QLPreviewControllerDataSource,QLPreviewControllerDelegate,UIDocumentInteractionControllerDelegate,MKDropdownMenuDataSource, MKDropdownMenuDelegate>
 
@@ -43,13 +49,18 @@
 @property (nonatomic) NSUInteger selectedKeyGenPolicyRow;
 @property (strong,nonatomic) NSString *selectedKeyGenPolicy;
 @property (strong, nonatomic) NSString *bucketName;
-@property (strong, nonatomic) NSString *companyName;
+@property (strong, nonatomic) NSString *orgName;
 
 @property (nonatomic, strong) AWSCognitoIdentityUser * user;
 @property (nonatomic,strong) AWSCognitoIdentityUserGetDetailsResponse * response;
 @property (nonatomic, strong) AWSCognitoIdentityUserPool * pool;
 
 @property (nonatomic, assign) BOOL * isCognitoLogin;
+@property (nonatomic, strong) UIView *meetHomeHeader;
+@property (nonatomic, assign) BOOL meetHomeLayoutInstalled;
+@property (nonatomic, assign) BOOL deferredBucketLoadStarted;
+@property (nonatomic, assign) BOOL bucketLoadInProgress;
+@property (nonatomic, assign, readwrite) BOOL hasCompletedInitialBucketLoad;
 
 @end
 
@@ -66,13 +77,65 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     
-    self.title = @"Files";
+    if (self.embeddedInMeetShell) {
+        self.title = @"Files";
+        [self.navigationController setNavigationBarHidden:YES animated:NO];
+    } else {
+        self.title = @"Bayun Meet";
+        [self.navigationController setNavigationBarHidden:NO];
+    }
     [self.navigationItem setHidesBackButton:YES];
-    [self.navigationController setNavigationBarHidden:NO];
+    UIColor *brandTeal = [BayunS3AuthFormChrome brandTealColor];
+    UIColor *pageBg = [BayunS3AuthFormChrome pageBackgroundColor];
+    self.view.backgroundColor = pageBg;
+    self.tableView.backgroundColor = pageBg;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 24, 0);
+    if (!self.embeddedInMeetShell) {
+        if (@available(iOS 13.0, *)) {
+            UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
+            [appearance configureWithOpaqueBackground];
+            appearance.backgroundColor = brandTeal;
+            appearance.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.whiteColor,
+                                               NSFontAttributeName: [UIFont systemFontOfSize:18 weight:UIFontWeightBold]};
+            self.navigationController.navigationBar.standardAppearance = appearance;
+            self.navigationController.navigationBar.scrollEdgeAppearance = appearance;
+            self.navigationController.navigationBar.compactAppearance = appearance;
+        } else {
+            self.navigationController.navigationBar.barTintColor = brandTeal;
+            self.navigationController.navigationBar.titleTextAttributes =
+                @{NSForegroundColorAttributeName: UIColor.whiteColor};
+        }
+        self.navigationController.navigationBar.tintColor = UIColor.whiteColor;
+        self.navigationController.navigationBar.translucent = NO;
+    }
+    
+    if (!self.embeddedInMeetShell) {
+        UIBarButtonItem *adminButton = [[UIBarButtonItem alloc] initWithTitle:@"Admin"
+                                                                        style:UIBarButtonItemStylePlain
+                                                                       target:self
+                                                                       action:@selector(openAdminPortal)];
+        adminButton.accessibilityIdentifier = @"BayunAdminButton";
+        if (self.navigationItem.rightBarButtonItems.count > 0) {
+            NSMutableArray *buttons = [self.navigationItem.rightBarButtonItems mutableCopy];
+            [buttons addObject:adminButton];
+            self.navigationItem.rightBarButtonItems = buttons;
+        } else if (self.navigationItem.rightBarButtonItem) {
+            self.navigationItem.rightBarButtonItems = @[self.navigationItem.rightBarButtonItem, adminButton];
+        } else {
+            self.navigationItem.rightBarButtonItem = adminButton;
+        }
+        [self installMeetHomeHeader];
+    } else {
+        [self installFilesTabHeaderIfNeeded];
+    }
     
     self.s3BucketObjectArray = [[NSMutableArray alloc] init];
-    self.companyName = [[NSUserDefaults standardUserDefaults] valueForKey:kCompany];
-    self.bucketName = [[NSString stringWithFormat:@"bayun-test-%@",self.companyName] lowercaseString];
+    self.orgName = [[NSUserDefaults standardUserDefaults] valueForKey:kOrg];
+    if (!self.orgName.length) {
+        self.orgName = [[NSUserDefaults standardUserDefaults] valueForKey:kCompany];
+    }
+    self.bucketName = [[NSString stringWithFormat:@"bayun-test-%@", self.orgName] lowercaseString];
     self.encryptionPolicies = @[@"None",@"Default",@"Company",@"Employee"];
     self.keyGenerationPolicies = @[@"Default",@"Static",@"Envelope",@"Chain"];
     
@@ -87,10 +150,7 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
     
     
     self.refreshControl = [[UIRefreshControl alloc] init];
-    self.refreshControl.tintColor = [UIColor colorWithRed:3/255.0f
-                                                    green:97/255.0f
-                                                     blue:134/255.0f
-                                                    alpha:1.0];
+    self.refreshControl.tintColor = brandTeal;
     
     [self.refreshControl addTarget:self action:@selector(refreshInvoked:forState:)
                   forControlEvents:UIControlEventValueChanged];
@@ -101,43 +161,297 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
                                                 name:kNewFileCreated
                                               object:nil];
     [self.navigationItem setHidesBackButton:YES];
-    
-  if (self.isCognitoLogin) {
-    self.pool = [AWSCognitoIdentityUserPool CognitoIdentityUserPoolForKey:@"UserPool"];
-    //on initial load set the user and refresh to get attributes
-    if(!self.user)
-      self.user = [self.pool currentUser];
-    
-    [self refresh];
-  } else {
-    [self createS3Bucket];
-  }
+
+    // When embedded in Meet shell, skip network work here — hamburger menu must not wait on S3.
+    // Bucket/list load starts on first real appearance (Files tab) or when an action needs it.
+    if (!self.embeddedInMeetShell) {
+        [self startBucketLoadIfNeeded];
+    }
+}
+
+- (void)startBucketLoadIfNeeded {
+    [self startBucketLoadIfNeededShowingHUD:YES];
+}
+
+- (void)preloadBucketInBackgroundIfNeeded {
+    // Warm S3 while user is still on Meetings — no spinner until Files is visible.
+    [self loadViewIfNeeded];
+    [self startBucketLoadIfNeededShowingHUD:NO];
+}
+
+- (void)startBucketLoadIfNeededShowingHUD:(BOOL)showHUD {
+    if (self.deferredBucketLoadStarted) {
+        if (showHUD && self.bucketLoadInProgress && !self.hasCompletedInitialBucketLoad) {
+            [self showFilesLoadingHUD];
+        }
+        return;
+    }
+    self.deferredBucketLoadStarted = YES;
+    self.bucketLoadInProgress = YES;
+    if (showHUD) {
+        [self showFilesLoadingHUD];
+    }
+    if (self.isCognitoLogin) {
+        self.pool = [AWSCognitoIdentityUserPool CognitoIdentityUserPoolForKey:@"UserPool"];
+        if (!self.user) {
+            self.user = [self.pool currentUser];
+        }
+        [self refresh];
+    } else {
+        [self createS3Bucket];
+    }
+}
+
+- (void)showFilesLoadingHUD {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [SVProgressHUD setDefaultMaskType:SVProgressHUDMaskTypeClear];
+        [SVProgressHUD showWithStatus:@"Loading files..."];
+    });
+}
+
+/// Prefer an already-visible parent (Meet shell) so we never block the menu on loading this VC's view.
+- (UIViewController *)optionsPresentationHost {
+    if (self.parentViewController) {
+        return self.parentViewController;
+    }
+    if (self.viewIfLoaded.window) {
+        return self;
+    }
+    UIViewController *root = UIApplication.sharedApplication.keyWindow.rootViewController;
+    while (root.presentedViewController) {
+        root = root.presentedViewController;
+    }
+    return root ?: self;
+}
+
+- (void)installMeetHomeHeader {
+    if (self.meetHomeLayoutInstalled) {
+        return;
+    }
+    self.meetHomeLayoutInstalled = YES;
+
+    UIColor *brandTeal = [BayunS3AuthFormChrome brandTealColor];
+    UIColor *lightBlack = [BayunS3AuthFormChrome lightBlackColor];
+    UIColor *pageBg = [BayunS3AuthFormChrome pageBackgroundColor];
+
+    // Android keeps Create/Join fixed above the file list (not scrolling with it).
+    UIView *header = [[UIView alloc] init];
+    header.translatesAutoresizingMaskIntoConstraints = NO;
+    header.backgroundColor = pageBg;
+    self.meetHomeHeader = header;
+
+    UIView *card = [[UIView alloc] init];
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [BayunS3AuthFormChrome applyElevatedCardStyleToView:card];
+    [header addSubview:card];
+
+    UIView *accent = [[UIView alloc] init];
+    accent.translatesAutoresizingMaskIntoConstraints = NO;
+    accent.backgroundColor = brandTeal;
+    accent.layer.cornerRadius = 3.0;
+    [card addSubview:accent];
+
+    UILabel *title = [[UILabel alloc] init];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"Meetings";
+    title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
+    title.textColor = lightBlack;
+    [card addSubview:title];
+
+    UILabel *subtitle = [[UILabel alloc] init];
+    subtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    subtitle.text = @"Start a secure encrypted meeting or join with a Room Id.";
+    subtitle.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
+    subtitle.textColor = [UIColor colorWithRed:0.35f green:0.40f blue:0.43f alpha:1.0f];
+    subtitle.numberOfLines = 2;
+    [card addSubview:subtitle];
+
+    UIButton *createBtn = [UIButton buttonWithType:UIButtonTypeCustom];
+    createBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    [BayunS3AuthFormChrome stylePrimaryButton:createBtn title:@"Create Meeting"];
+    createBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+    [createBtn addTarget:self action:@selector(createMeeting) forControlEvents:UIControlEventTouchUpInside];
+    [card addSubview:createBtn];
+
+    UIButton *joinBtn = [UIButton buttonWithType:UIButtonTypeCustom];
+    joinBtn.translatesAutoresizingMaskIntoConstraints = NO;
+    [BayunS3AuthFormChrome styleSecondaryOutlineButton:joinBtn title:@"Join Meeting"];
+    [joinBtn addTarget:self action:@selector(promptJoinMeeting) forControlEvents:UIControlEventTouchUpInside];
+    [card addSubview:joinBtn];
+
+    UILabel *filesTitle = [[UILabel alloc] init];
+    filesTitle.translatesAutoresizingMaskIntoConstraints = NO;
+    filesTitle.text = @"Encrypted files";
+    filesTitle.font = [UIFont systemFontOfSize:18 weight:UIFontWeightBold];
+    filesTitle.textColor = lightBlack;
+    [header addSubview:filesTitle];
+
+    self.tableView.tableHeaderView = nil;
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    if (self.noItemsView) {
+        self.noItemsView.translatesAutoresizingMaskIntoConstraints = NO;
+    }
+    [self.view addSubview:header];
+    [self.view bringSubviewToFront:header];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [header.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [header.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [header.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+
+        [card.topAnchor constraintEqualToAnchor:header.topAnchor constant:16],
+        [card.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],
+        [card.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],
+        [accent.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
+        [accent.topAnchor constraintEqualToAnchor:card.topAnchor constant:22],
+        [accent.widthAnchor constraintEqualToConstant:6],
+        [accent.heightAnchor constraintEqualToConstant:28],
+        [title.topAnchor constraintEqualToAnchor:card.topAnchor constant:18],
+        [title.leadingAnchor constraintEqualToAnchor:accent.trailingAnchor constant:12],
+        [title.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
+        [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:6],
+        [subtitle.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+        [subtitle.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
+        [createBtn.topAnchor constraintEqualToAnchor:subtitle.bottomAnchor constant:18],
+        [createBtn.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
+        [createBtn.heightAnchor constraintEqualToConstant:52],
+        [createBtn.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-18],
+        [joinBtn.topAnchor constraintEqualToAnchor:createBtn.topAnchor],
+        [joinBtn.leadingAnchor constraintEqualToAnchor:createBtn.trailingAnchor constant:12],
+        [joinBtn.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
+        [joinBtn.widthAnchor constraintEqualToAnchor:createBtn.widthAnchor],
+        [joinBtn.heightAnchor constraintEqualToAnchor:createBtn.heightAnchor],
+        [filesTitle.topAnchor constraintEqualToAnchor:card.bottomAnchor constant:22],
+        [filesTitle.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:20],
+        [filesTitle.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-20],
+        [filesTitle.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-10],
+
+        [self.tableView.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:4],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    ]];
+    if (self.noItemsView) {
+        [NSLayoutConstraint activateConstraints:@[
+            [self.noItemsView.topAnchor constraintEqualToAnchor:self.tableView.topAnchor],
+            [self.noItemsView.leadingAnchor constraintEqualToAnchor:self.tableView.leadingAnchor],
+            [self.noItemsView.trailingAnchor constraintEqualToAnchor:self.tableView.trailingAnchor],
+            [self.noItemsView.bottomAnchor constraintEqualToAnchor:self.tableView.bottomAnchor],
+        ]];
+    }
+}
+
+- (void)installFilesTabHeaderIfNeeded {
+    if (self.meetHomeLayoutInstalled) {
+        return;
+    }
+    self.meetHomeLayoutInstalled = YES;
+
+    UIColor *pageBg = [BayunS3AuthFormChrome pageBackgroundColor];
+    UIView *header = [[UIView alloc] init];
+    header.translatesAutoresizingMaskIntoConstraints = NO;
+    header.backgroundColor = pageBg;
+    self.meetHomeHeader = header;
+
+    UILabel *title = [[UILabel alloc] init];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"Files";
+    title.font = [UIFont systemFontOfSize:26 weight:UIFontWeightBold];
+    title.textColor = [BayunS3AuthFormChrome inkColor];
+
+    UILabel *subtitle = [[UILabel alloc] init];
+    subtitle.translatesAutoresizingMaskIntoConstraints = NO;
+    subtitle.text = @"Encrypted vault (Bayun + S3) — upload, download, share to chat or meeting";
+    subtitle.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
+    subtitle.textColor = [BayunS3AuthFormChrome mutedTextColor];
+    subtitle.numberOfLines = 0;
+
+    UIButton *upload = [UIButton buttonWithType:UIButtonTypeSystem];
+    upload.translatesAutoresizingMaskIntoConstraints = NO;
+    [BayunS3AuthFormChrome styleMeetPrimaryPillButton:upload title:@"Upload" small:NO];
+    [upload addTarget:self action:@selector(promptUploadFile) forControlEvents:UIControlEventTouchUpInside];
+
+    [header addSubview:title];
+    [header addSubview:subtitle];
+    [header addSubview:upload];
+
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    if (self.noItemsView) {
+        self.noItemsView.translatesAutoresizingMaskIntoConstraints = NO;
+    }
+    [self.view addSubview:header];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [header.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [header.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [header.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [title.topAnchor constraintEqualToAnchor:header.topAnchor constant:8],
+        [title.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],
+        [title.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-16],
+        [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:4],
+        [subtitle.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+        [subtitle.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
+        [upload.topAnchor constraintEqualToAnchor:subtitle.bottomAnchor constant:14],
+        [upload.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+        [upload.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
+        [upload.heightAnchor constraintEqualToConstant:48],
+        [upload.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-8],
+        [self.tableView.topAnchor constraintEqualToAnchor:header.bottomAnchor],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    ]];
+    if (self.noItemsView) {
+        [NSLayoutConstraint activateConstraints:@[
+            [self.noItemsView.topAnchor constraintEqualToAnchor:self.tableView.topAnchor],
+            [self.noItemsView.leadingAnchor constraintEqualToAnchor:self.tableView.leadingAnchor],
+            [self.noItemsView.trailingAnchor constraintEqualToAnchor:self.tableView.trailingAnchor],
+            [self.noItemsView.bottomAnchor constraintEqualToAnchor:self.tableView.bottomAnchor],
+        ]];
+    }
+}
+
+// MARK: - Admin Portal
+
+- (void)openAdminPortal {
+    [BayunSessionCoordinator prepareForAdminPortal];
+    // Present the Bayun Admin Portal using the dedicated view controller
+    BayunAdminViewController *adminVC = [[BayunAdminViewController alloc] initWithDefaultPage:BayunAdminDefaultPageEmployees];
+    UINavigationController *navController = [[UINavigationController alloc] initWithRootViewController:adminVC];
+    navController.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:navController animated:YES completion:nil];
 }
 
 -(void) refresh {
     [[self.user getDetails] continueWithBlock:^id _Nullable(AWSTask<AWSCognitoIdentityUserGetDetailsResponse *> * _Nonnull task) {
-        if(task.error){
-            [SVProgressHUD showErrorWithStatus:task.error.userInfo[NSLocalizedDescriptionKey]];
-            [self.navigationController setToolbarHidden:YES];
-        }else {
-            self.response = task.result;
-            [SVProgressHUD show];
-            //if bucket already exists, files in the bucket are loaded.
-            [self createS3Bucket];
-        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (task.error) {
+                self.bucketLoadInProgress = NO;
+                [SVProgressHUD showErrorWithStatus:task.error.userInfo[NSLocalizedDescriptionKey]];
+                [self.navigationController setToolbarHidden:YES];
+            } else {
+                self.response = task.result;
+                if (self.view.window) {
+                    [self showFilesLoadingHUD];
+                }
+                //if bucket already exists, files in the bucket are loaded.
+                [self createS3Bucket];
+            }
+        });
         return nil;
     }];
 }
 
--(void) viewWillAppear:(BOOL)animated {
+- (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    
+    if (self.embeddedInMeetShell) {
+        // First open after login: show loader while bucket create + list run (or if preload still in flight).
+        [self startBucketLoadIfNeededShowingHUD:YES];
+    }
     //default encryption policy is BayunEncryptionPolicyDefault
     self.selectedEncryptionPolicyRow = [[NSUserDefaults standardUserDefaults] integerForKey:kSelectedEncryptionPolicy];
     self.selectedKeyGenPolicyRow = [[NSUserDefaults standardUserDefaults] integerForKey:kSelectedKeyGenPolicy];
     [self.navigationItem setHidesBackButton:YES];
-  
-  
 }
 
 - (void)didReceiveMemoryWarning {
@@ -156,23 +470,146 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
 }
 
 - (IBAction)moreButtonIsPressed:(id)sender {
-    
-    UIActionSheet *actionSheet = [[UIActionSheet alloc] initWithTitle:nil
-                                                             delegate:self
-                                                    cancelButtonTitle:@"Cancel"
-                                               destructiveButtonTitle:nil
-                                                    otherButtonTitles:@"Upload",@"Groups",@"Encryption Policy",@"Key Generation Policy",@"Logout", nil];
-    actionSheet.destructiveButtonIndex = 4;
-    [actionSheet showInView:self.view];
+    [self presentOptionsMenu];
+}
+
+- (void)presentOptionsMenu {
+    [self presentOptionsMenuFromPresenter:[self optionsPresentationHost]];
+}
+
+- (void)presentOptionsMenuFromPresenter:(UIViewController *)presenter {
+    if (!presenter) {
+        presenter = [self optionsPresentationHost];
+    }
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:nil
+                                                                   message:nil
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    void (^run)(void (^)(void)) = ^(void (^block)(void)) {
+        // Load Files VC only after the user picks an action (menu stays instant).
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf loadViewIfNeeded];
+            if (block) {
+                block();
+            }
+        });
+    };
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Upload" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf promptUploadFile]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Groups" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf openGroups]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Create Meeting" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf createMeeting]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Join Meeting" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf promptJoinMeeting]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Encryption Policy" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf showDropdownWithTag:DropDownMenuEncryptionPolicy]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Key Generation Policy" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        run(^{ [weakSelf showDropdownWithTag:DropDownMenuKeyGenPolicy]; });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Logout" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+        run(^{
+            [[SecureAuthentication sharedInstance] signOut:weakSelf.user];
+            weakSelf.title = nil;
+            weakSelf.response = nil;
+            [weakSelf.tableView reloadData];
+            [weakSelf logout];
+        });
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (sheet.popoverPresentationController) {
+        sheet.popoverPresentationController.sourceView = presenter.view;
+        sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(presenter.view.bounds), 56, 1, 1);
+    }
+    [presenter presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)openGroups {
+    if (self.navigationController) {
+        [self performSegueWithIdentifier:@"groupsListSegue" sender:nil];
+        return;
+    }
+    UIStoryboard *sb = self.storyboard ?: [UIStoryboard storyboardWithName:@"Main" bundle:nil];
+    GroupsViewController *vc = [sb instantiateViewControllerWithIdentifier:@"GroupsViewController"];
+    if (!vc) {
+        [SVProgressHUD showErrorWithStatus:@"Unable to open Groups"];
+        return;
+    }
+    vc.user = self.user;
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
+    nav.modalPresentationStyle = UIModalPresentationFullScreen;
+    UIViewController *host = [self optionsPresentationHost];
+    [host presentViewController:nav animated:YES completion:nil];
+}
+
+- (void)promptUploadFile {
+    // Match Android Upload dialog: Create a New File / Choose From Library.
+    UIViewController *host = [self optionsPresentationHost];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Upload a File"
+                                                                   message:nil
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Create a New File"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction * _Nonnull action) {
+        [weakSelf presentCreateTextFile];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Choose From Library"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction * _Nonnull action) {
+        UIViewController *h = [weakSelf optionsPresentationHost];
+        if (h.presentedViewController) {
+            [h dismissViewControllerAnimated:NO completion:^{
+                [weakSelf presentDocumentPicker];
+            }];
+        } else {
+            [weakSelf presentDocumentPicker];
+        }
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (alert.popoverPresentationController) {
+        alert.popoverPresentationController.sourceView = host.view;
+        alert.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(host.view.bounds), 80, 1, 1);
+    }
+    [host presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)presentCreateTextFile {
+    // Shell has no UINavigationController — push segue would fail; present modally like Android.
+    UIStoryboard *sb = self.storyboard ?: [UIStoryboard storyboardWithName:@"Main" bundle:nil];
+    CreateTextFileViewController *vc = [sb instantiateViewControllerWithIdentifier:@"CreateTextFileViewController"];
+    if (!vc) {
+        // Fallback: try segue when hosted in a nav stack.
+        if (self.navigationController) {
+            [self performSegueWithIdentifier:@"createTextSegue" sender:nil];
+        } else {
+            [SVProgressHUD showErrorWithStatus:@"Unable to open Create File"];
+        }
+        return;
+    }
+    vc.bucketName = self.bucketName;
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
+    nav.modalPresentationStyle = UIModalPresentationFullScreen;
+    [[self optionsPresentationHost] presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)createS3Bucket {
+    // Gap before listObjects used to leave Files blank with no spinner (first open after login).
+    if (self.view.window) {
+        [self showFilesLoadingHUD];
+    }
     AWSManager *awsManagerInstance = [AWSManager sharedInstance];
     awsManagerInstance.delegate = self;
     [awsManagerInstance createS3BucketWithName:[self.bucketName lowercaseString] success:^{
         [self getS3BucketObjects];
     } failure:^(NSError *error){
         dispatch_async(dispatch_get_main_queue(), ^{
+            self.bucketLoadInProgress = NO;
             [SVProgressHUD dismiss];
             [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
         });
@@ -180,28 +617,28 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
 }
 
 - (void)getS3BucketObjects {
-    if (self.companyName) {
+    if (self.orgName) {
         AppDelegate *appDelegate = (AppDelegate*)[[UIApplication sharedApplication] delegate];
         
         if (appDelegate.isNetworkReachable) {
             AWSManager *awsManagerInstance = [AWSManager sharedInstance];
             awsManagerInstance.delegate = self;
             
-            [SVProgressHUD show];
+            if (self.view.window) {
+                [self showFilesLoadingHUD];
+            }
             [awsManagerInstance getBucketFiles:self.bucketName success:^(AWSS3ListObjectsOutput *bucketObjectsList) {
-                
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [SVProgressHUD dismiss];
-                });
                 [self performSelectorOnMainThread:@selector(renderFiles:)
                                        withObject:bucketObjectsList
                                     waitUntilDone:YES];
             } failure:^(NSError *error){
                 dispatch_async(dispatch_get_main_queue(), ^{
+                    self.bucketLoadInProgress = NO;
                     [self showMessageForAWSError:error.code];
                 });
             }];
         } else {
+            self.bucketLoadInProgress = NO;
             [self endRefreshing];
             [SVProgressHUD showErrorWithStatus:kErrorMsgInternetConnection];
         }
@@ -209,6 +646,8 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
 }
 
 -(void)renderFiles:(AWSS3ListObjectsOutput*)bucketObjectsList {
+    self.bucketLoadInProgress = NO;
+    self.hasCompletedInitialBucketLoad = YES;
     [SVProgressHUD dismiss];
     [self endRefreshing];
     
@@ -238,11 +677,20 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
             [SVProgressHUD dismiss];
         });
         [SVProgressHUD setDefaultMaskType:SVProgressHUDMaskTypeClear];
-        [self getS3BucketObjects];
+        
+        // Post notification to trigger file list refresh in other view controllers
+        [[NSNotificationCenter defaultCenter] postNotificationName:kNewFileCreated object:nil];
+        
+        // Refresh file list with a small delay to ensure S3 has indexed the new file
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [self getS3BucketObjects];
+        });
 
     } failure:^(NSError *error) {
-        [self endRefreshing];
-        [self showMessageForAWSError:error.code];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self endRefreshing];
+            [self showMessageForAWSError:error.code];
+        });
     }];
 }
 
@@ -358,17 +806,18 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
         } else {
             [self presentDocumentPicker];
         }
-    }else if(buttonIndex == 1) {
+    } else if (buttonIndex == 1) {
         [self performSegueWithIdentifier:@"groupsListSegue" sender:nil];
-    } else if(buttonIndex == 2) {
+    } else if (buttonIndex == 2) {
+        [self createMeeting];
+    } else if (buttonIndex == 3) {
+        [self promptJoinMeeting];
+    } else if (buttonIndex == 4) {
         //encryption policy is opted
         [self showDropdownWithTag:DropDownMenuEncryptionPolicy];
-        
-    } else if(buttonIndex == 3) {
-        //encryption policy is opted
+    } else if (buttonIndex == 5) {
         [self showDropdownWithTag:DropDownMenuKeyGenPolicy];
-        
-    } else if (buttonIndex == 4) {
+    } else if (buttonIndex == 6) {
         //logout is opted
         [[SecureAuthentication sharedInstance] signOut:self.user];
         self.title = nil;
@@ -378,31 +827,62 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
     }
 }
 
+- (void)createMeeting {
+    [BayunMeetRoomCoordinator presentCreateMeetingFrom:[self optionsPresentationHost]];
+}
+
+- (void)promptJoinMeeting {
+    [BayunMeetRoomCoordinator presentJoinMeetingPromptFrom:[self optionsPresentationHost]];
+}
+
 -(void)logout {
-  if (self.isCognitoLogin) {
-    [[self.user getDetails] continueWithBlock:^id _Nullable(AWSTask<AWSCognitoIdentityUserGetDetailsResponse *> * _Nonnull task) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        if(task.error){
-          [Utilities  clearKeychainAndUserDefaults];
-          [[BayunCore sharedInstance] logout];
-          [SVProgressHUD showErrorWithStatus:task.error.userInfo[NSLocalizedDescriptionKey]];
-          [self.navigationController setToolbarHidden:YES];
-        }else {
-          self.response = task.result;
-          self.title = self.user.username;
-          [self.tableView reloadData];
-          [self.navigationController setToolbarHidden:NO];
-        }
-      });
-      return nil;
-    }];
+  [self performHostLogout];
+}
+
+- (void)reloadAfterAccountSwitch {
+  self.bucketLoadInProgress = NO;
+  self.deferredBucketLoadStarted = NO;
+  self.hasCompletedInitialBucketLoad = NO;
+  self.response = nil;
+  [self.tableView reloadData];
+  [self refresh];
+}
+
+- (void)performHostLogout {
+  NSArray *accounts = [BayunAccountRegistry accounts];
+  if (accounts.count <= 1) {
+    NSString *sid = [BayunAccountRegistry activeSessionId] ?: [[BayunSDK sharedInstance] sessionId];
+    if (sid.length > 0) {
+      [[BayunSDK sharedInstance] setSessionId:sid];
+    }
+    [[BayunSDK sharedInstance] clearSessionForLogoutWithLmsBaseURL:kBayunBaseURL];
+    [BayunAccountRegistry removeAllAccounts];
   } else {
-    [[BayunCore sharedInstance] logout];
-    [[NSUserDefaults standardUserDefaults] setBool:false forKey:kIsUserLoggedIn];
-    AppDelegate *appDelegate = (AppDelegate*)[[UIApplication sharedApplication] delegate] ;
-    [appDelegate startPasswordAuthentication];
+    // Log out only the active account; keep other signed-in sessions (web parity).
+    NSString *sid = [BayunAccountRegistry activeSessionId] ?: [[BayunSDK sharedInstance] sessionId];
+    if (sid.length > 0) {
+      [[BayunSDK sharedInstance] setSessionId:sid];
+      [[BayunSDK sharedInstance] clearSessionForLogoutWithLmsBaseURL:kBayunBaseURL];
+      [BayunAccountRegistry removeAccountWithSessionId:sid];
+    }
+    if ([BayunAccountRegistry accounts].count > 0) {
+      [self reloadAfterAccountSwitch];
+      return;
+    }
   }
-    
+
+  [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kIsUserLoggedIn];
+  [[NSUserDefaults standardUserDefaults] synchronize];
+  self.bucketLoadInProgress = NO;
+  self.deferredBucketLoadStarted = NO;
+  self.hasCompletedInitialBucketLoad = NO;
+  [SVProgressHUD dismiss];
+
+  if (self.isCognitoLogin) {
+    [Utilities clearKeychainAndUserDefaults];
+  }
+  AppDelegate *appDelegate = (AppDelegate *)[[UIApplication sharedApplication] delegate];
+  [appDelegate startPasswordAuthentication];
 }
 
 - (void)presentDocumentPicker {
@@ -436,11 +916,11 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
     self.navigationController.navigationBar.tintColor = [UIColor whiteColor];
     self.navigationController.navigationBar.barTintColor =[UIColor colorWithRed:3/255.0f green:97/255.0f blue:134/255.0f alpha:1.0] ;
     
-    if ( [importMenu respondsToSelector:@selector(popoverPresentationController)] ) {
-        importMenu.popoverPresentationController.sourceView = self.view;
+    UIViewController *host = [self optionsPresentationHost];
+    if ([importMenu respondsToSelector:@selector(popoverPresentationController)]) {
+        importMenu.popoverPresentationController.sourceView = host.view;
     }
-    
-    [self presentViewController:importMenu animated:YES completion:nil];
+    [host presentViewController:importMenu animated:YES completion:nil];
 }
 
 - (void)prepareForSegue:(UIStoryboardSegue *)segue sender:(id)sender {
@@ -472,16 +952,21 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
     
     NSString *fileName = [s3Object valueForKey:@"key"];
     cell.textLabel.text = [[fileName stringByReplacingOccurrencesOfString:@".txt" withString:@""] capitalizedString];
+    cell.textLabel.textColor = [UIColor colorWithRed:0.220f green:0.220f blue:0.220f alpha:1.0f];
+    cell.textLabel.font = [UIFont boldSystemFontOfSize:15];
     
     NSDate *fileLastModifiedDate = [s3Object valueForKey:@"lastModified"];
     
     cell.detailTextLabel.text = [NSString stringWithFormat:@"Size:%@  Last Modified: %@",
                                  [Utilities getFileSize:[s3Object valueForKey:@"size"]],
                                  [Utilities getCurrentTimeStampDateString:fileLastModifiedDate]];
-    cell.detailTextLabel.font=[UIFont fontWithName:@"Helvetica" size:9.0];
+    cell.detailTextLabel.font = [UIFont systemFontOfSize:12];
+    cell.detailTextLabel.textColor = [UIColor colorWithRed:0.353f green:0.365f blue:0.369f alpha:1.0f];
     
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     cell.imageView.image = [UIImage imageNamed:@"fileImage"];
+    cell.backgroundColor = UIColor.whiteColor;
+    cell.contentView.backgroundColor = UIColor.whiteColor;
     
     NSString *downloadedFilePath = [NSTemporaryDirectory() stringByAppendingPathComponent:[s3Object valueForKey:@"key"]];
     [self setupDocumentControllerWithURL:[NSURL fileURLWithPath:downloadedFilePath]];
@@ -528,7 +1013,7 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle forRowAtIndexPath:(NSIndexPath *)indexPath {
     if (editingStyle == UITableViewCellEditingStyleDelete) {
-        if ([[BayunCore sharedInstance] isEmployeeActive]) {
+        if ([[BayunSDK sharedInstance] isEmployeeActive]) {
             self.indexPathOfRowToDelete = indexPath;
             AWSS3Object *s3Object = (AWSS3Object*)[self.s3BucketObjectArray objectAtIndex:indexPath.row];
             UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:kDeleteFile
@@ -536,7 +1021,7 @@ typedef NS_ENUM(NSUInteger, DropDownMenuTag) {
                                                                delegate:self cancelButtonTitle:@"Cancel"
                                                       otherButtonTitles:@"OK",nil];
             [alertView show];
-        } else if ([BayunCore sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
+        } else if ([BayunSDK sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
             UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:@""
                                                                 message:kErrorMsgFileDeletionFailed
                                                                delegate:self

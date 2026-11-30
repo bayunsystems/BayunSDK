@@ -1,24 +1,57 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 //apply plugin: 'me.tatarka.retrolambda'
 
 android {
-    compileSdkVersion 31
+    namespace 'com.bayun'
+    compileSdkVersion 35
+    // Same NDK as BayunSDK / libbayunrest.so so AGP can extract native-debug-symbols for Play.
+    ndkVersion "27.1.12297006"
 
     defaultConfig {
         applicationId 'com.bayun.bayuns3'
-        minSdkVersion 23
-        targetSdkVersion 31
-        versionCode 1
-        versionName "1.0"
+        minSdkVersion 24
+        targetSdkVersion 36
+        versionCode 41
+        versionName "1.0.1"
         multiDexEnabled true
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
 
         ndk {
-            abiFilters "x86", "arm64-v8a"
+            // Bayun SDK ships arm64-v8a only (libbayunrest.so / libbayunsdk.so).
+            abiFilters "arm64-v8a"
+            // Play Console: "This App Bundle contains native code, and you've not uploaded debug symbols."
+            // Must be set on the *app* (library debugSymbolLevel is not packed into the AAB).
+            debugSymbolLevel 'FULL'
         }
         externalNativeBuild {
-            ndkBuild {
-                cppFlags ''
+            cmake {
+                // Relative vtables required to match stream-webrtc-android FrameEncryptor ABI.
+                cppFlags "-std=c++17 -fexperimental-relative-c++-abi-vtables"
+                arguments "-DANDROID_STL=c++_shared"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    signingConfigs {
+        release {
+            def keystorePropertiesFile = rootProject.file("app/keystore.properties")
+            if (keystorePropertiesFile.exists()) {
+                def keystoreProperties = new Properties()
+                keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+                
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
             }
         }
     }
@@ -27,6 +60,13 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Local/emulator: debug keystore when app/keystore.properties is absent.
+            // Production release: provide app/keystore.properties for signingConfigs.release.
+            if (rootProject.file("app/keystore.properties").exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 
@@ -37,31 +77,60 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    // AGP 8+ disables BuildConfig by default; CognitoRegisterUserActivity uses BuildConfig.DEBUG.
+    buildFeatures {
+        buildConfig true
+    }
+    
+    // Force Java compiler to use Java 17 to read Java 17 bytecode from AAR
+    tasks.withType(JavaCompile).configureEach {
+        options.fork = true
+        options.forkOptions.javaHome = file('/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home')
+    }
 
 
-    packagingOptions {
-        exclude 'META-INF/DEPENDENCIES'
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES']
+        }
     }
 
     splits {
         abi {
-            enable true
-            reset()
-            include 'x86', 'armeabi-v7a'
-            universalApk true
+            // SDK has no x86/armeabi-v7a libs; single arm64 APK avoids empty native splits.
+            enable false
         }
     }
 
+    testOptions {
+        animationsDisabled = true
+    }
+
+}
+repositories {
+    flatDir {
+        dirs 'libs'
+    }
 }
 
+
 dependencies {
-    implementation files('src/main/java/com/bayun/libs/Bayun-debug.aar')  //implementation files('../Bayun/Bayun.aar')
+
+    implementation files('libs/Bayun.aar')  // BayunSDK AAR (includes Admin, like iOS)
+    // BayunSDK uses EncryptedSharedPreferences / MasterKeys — not bundled inside a flat AAR; must be on app classpath.
+    implementation 'androidx.security:security-crypto:1.0.0'
+//    implementation files('src/main/java/com/bayun/libs/Bayun-debug.aar')  //implementation files('../Bayun/Bayun.aar')
     // For Bayun SDK
+    implementation 'androidx.webkit:webkit:1.4.0' // Use the latest version
     implementation group: 'com.fasterxml.jackson.core', name: 'jackson-core', version: '2.10.1'
     implementation group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.10.1'
     implementation group: 'com.fasterxml.jackson.core', name: 'jackson-annotations', version: '2.10.1'
     implementation 'com.github.tony19:logback-android:2.0.0'
-    implementation 'androidx.biometric:biometric:1.0.1'
+    implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'com.google.code.gson:gson:2.8.6'
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.okhttp3:okhttp:4.9.3'
@@ -69,16 +138,35 @@ dependencies {
     implementation 'com.yakivmospan:scytale:1.0.1'
     implementation "org.jetbrains.kotlin:kotlin-stdlib:1.3.61"
 
-    //Supported Conginito SDK version
+    // Native Meet: Socket.IO signaling (WebRTC-E2EE server is socket.io@2 / EIO3)
+    implementation('io.socket:socket.io-client:1.0.2') {
+        exclude group: 'org.json', module: 'json'
+    }
+    // Native Meet: WebRTC peer connection + camera capture
+    implementation 'io.getstream:stream-webrtc-android:1.3.10'
+
+    //Supported Cognito SDK version
     api 'com.amazonaws:aws-android-sdk-cognitoidentityprovider:2.56.0'
+    api 'com.amazonaws:aws-android-sdk-core:2.56.0'  // For CognitoCachingCredentialsProvider (Cognito Identity Pool)
     //Supported AWS SDK version
     api 'com.amazonaws:aws-android-sdk-s3:2.56.0'
     //All Other
     api 'androidx.appcompat:appcompat:1.1.0'
+    implementation 'androidx.webkit:webkit:1.8.0'
     api 'com.google.android.material:material:1.0.0'
     api 'com.github.siyamed:android-shape-imageview:0.9.1'
     api 'androidx.recyclerview:recyclerview:1.1.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     api 'com.amazonaws:aws-android-sdk-s3:2.56.0'
     api 'com.amazonaws:aws-android-sdk-cognitoidentityprovider:2.56.0'
 
+    testImplementation 'junit:junit:4.13.2'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.1'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-web:3.6.1'
 }

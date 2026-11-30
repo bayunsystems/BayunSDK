@@ -7,11 +7,12 @@
 //
 
 #import "GroupsViewController.h"
+#import "Group.h"
 #import "DropDownView.h"
 #import "DLAVAlertViewTheme.h"
 #import "DLAVAlertView.h"
 #import "MKDropdownMenu.h"
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 #import "GroupFilesViewController.h"
 
 @interface GroupsViewController () <UITableViewDelegate, UITableViewDataSource, UIActionSheetDelegate,UITextFieldDelegate,MKDropdownMenuDataSource, MKDropdownMenuDelegate>
@@ -80,26 +81,80 @@
     }
 }
 
+/// SDK returns `[{"groupId","groupName","groupType"}]` (groupType "Public"|"Private").
+- (NSArray<Group *> *)groupsFromSDKJson:(NSString *)groupsJson {
+    if (groupsJson.length == 0) {
+        return @[];
+    }
+    NSData *data = [groupsJson dataUsingEncoding:NSUTF8StringEncoding];
+    if (!data) {
+        return @[];
+    }
+    NSError *error = nil;
+    id parsed = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+    if (error || ![parsed isKindOfClass:[NSArray class]]) {
+        NSLog(@"[Groups] failed to parse groups JSON: %@ err=%@", groupsJson, error);
+        return @[];
+    }
+    NSMutableArray<Group *> *groups = [NSMutableArray array];
+    for (id item in (NSArray *)parsed) {
+        if (![item isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        NSDictionary *dict = (NSDictionary *)item;
+        Group *group = [[Group alloc] init];
+        id groupId = dict[@"groupId"];
+        id groupName = dict[@"groupName"] ?: dict[@"name"];
+        id groupType = dict[@"groupType"];
+        group.groupId = [groupId isKindOfClass:[NSString class]] ? groupId : @"";
+        group.groupName = [groupName isKindOfClass:[NSString class]] ? groupName : @"";
+        if ([groupType isKindOfClass:[NSString class]]) {
+            NSString *typeStr = [(NSString *)groupType lowercaseString];
+            group.type = [typeStr isEqualToString:@"public"] ? GroupTypePublic : GroupTypePrivate;
+        } else if ([groupType respondsToSelector:@selector(integerValue)]) {
+            group.type = [groupType integerValue];
+        } else {
+            group.type = GroupTypePrivate;
+        }
+        [groups addObject:group];
+    }
+    return groups;
+}
 
 - (void) getUserGroups {
     [SVProgressHUD show];
-    [[BayunCore sharedInstance] getMyGroups:^(NSArray<Group*> *myGroups) {
-        [SVProgressHUD dismiss];
-        self.userGroups = myGroups;
-        [self setUpView];
+    __weak typeof(self) weakSelf = self;
+    [[BayunSDK sharedInstance] getMyGroupsWithSuccess:^(NSString *groupsJson) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [SVProgressHUD dismiss];
+            weakSelf.userGroups = [weakSelf groupsFromSDKJson:groupsJson];
+            [weakSelf setUpView];
+        });
     } failure:^(BayunError error) {
-         [self showMessageForError:error];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf showMessageForError:error];
+            weakSelf.userGroups = @[];
+            [weakSelf setUpView];
+        });
     }];
 }
 
 - (void) getPublicGroups {
     [SVProgressHUD show];
-    [[BayunCore sharedInstance] getUnjoinedPublicGroups:^(NSArray<Group*> *publicGroups) {
-        [SVProgressHUD dismiss];
-        self.publicGroups = publicGroups;
-        [self setUpView];
+    __weak typeof(self) weakSelf = self;
+    // "Public Groups" tab lists unjoined public groups only (creator's new public group appears under My Groups).
+    [[BayunSDK sharedInstance] getUnjoinedPublicGroupsWithSuccess:^(NSString *groupsJson) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [SVProgressHUD dismiss];
+            weakSelf.publicGroups = [weakSelf groupsFromSDKJson:groupsJson];
+            [weakSelf setUpView];
+        });
     } failure:^(BayunError error) {
-        [self showMessageForError:error];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf showMessageForError:error];
+            weakSelf.publicGroups = @[];
+            [weakSelf setUpView];
+        });
     }];
 }
 
@@ -183,21 +238,22 @@
             GroupType groupType = self.selectedGroupTypeRow;
             
             [SVProgressHUD show];
-            [[BayunCore sharedInstance] createGroup:groupName groupType:groupType success:^(NSString *groupId){
-                
-                [SVProgressHUD dismiss];
-                if (self.segmentControl.selectedSegmentIndex == 0) {
-                    [self getUserGroups];
-                }
-                
+            __weak typeof(self) weakSelf = self;
+            [[BayunSDK sharedInstance] createGroup:groupName groupType:groupType success:^(NSString *groupId){
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [SVProgressHUD dismiss];
+                    // Creator is always a member — refresh My Groups (public create won't appear under unjoined).
+                    weakSelf.segmentControl.selectedSegmentIndex = 0;
+                    [weakSelf getUserGroups];
+                });
             } failure:^(BayunError bayunError) {
-                
-                if (bayunError == BayunErrorUserInActive) {
-                    [SVProgressHUD showErrorWithStatus:kPermissionDenied];
-                } else {
-                    [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-                }
-               
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (bayunError == BayunErrorUserInActive) {
+                        [SVProgressHUD showErrorWithStatus:kPermissionDenied];
+                    } else {
+                        [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
+                    }
+                });
             }];
             
         }
@@ -341,7 +397,7 @@
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle forRowAtIndexPath:(NSIndexPath *)indexPath {
     if (editingStyle == UITableViewCellEditingStyleDelete) {
-        if ([[BayunCore sharedInstance] isEmployeeActive]) {
+        if ([[BayunSDK sharedInstance] isEmployeeActive]) {
             
             
             UIAlertController * alert = [UIAlertController
@@ -354,30 +410,8 @@
                                         actionWithTitle:@"Yes"
                                         style:UIAlertActionStyleDefault
                                         handler:^(UIAlertAction * action) {
-                                            
-                                            Group *group;
-                                            
-                                            if (self.segmentControl.selectedSegmentIndex == 0) {
-                                                group= [self.userGroups objectAtIndex:indexPath.row];
-                                            } else {
-                                                group= [self.publicGroups objectAtIndex:indexPath.row];
-                                            }
-                                            
-                                            [[BayunCore sharedInstance] deleteGroup:group.groupId success:^{
-                                                
-                                                [self getUserGroups];
-                                                [SVProgressHUD showSuccessWithStatus:kGroupDeleted];
-                                                
-                                            } failure:^(BayunError error) {
-                                                
-                                                if (error == BayunErrorEmployeeDoesNotBelongToGroup) {
-                                                    [SVProgressHUD showErrorWithStatus:kErrorMsgDeleteGroupForNonMember];
-                                                } else {
-                                                    [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-                                                }
-                                            
-                                            }];
-                                            
+                                            // Placeholder until deleteGroup API is wired up
+                                            [SVProgressHUD showInfoWithStatus:@"Group deletion will be available in a future update."];
                                         }];
             
             UIAlertAction* noButton = [UIAlertAction
@@ -392,7 +426,7 @@
             
             [self presentViewController:alert animated:YES completion:nil];
             
-        } else if ([BayunCore sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
+        } else if ([BayunSDK sharedInstance].employeeStatus == BayunEmployeeStatusUnknown) {
             UIAlertView *alertView = [[UIAlertView alloc] initWithTitle:@""
                                                                 message:kErrorMsgGroupDeletionFailed
                                                                delegate:self
@@ -425,15 +459,7 @@
                               actionWithTitle:@"Yes"
                               style:UIAlertActionStyleDefault
                               handler:^(UIAlertAction * action) {
-    
-    [[BayunCore sharedInstance] joinPublicGroup:self.selectedGroup.groupId
-                             creatorCompanyName:self.selectedGroup.creatorCompanyName creatorCompanyEmployeeId:self.selectedGroup.creatorCompanyEmployeeId
-                                        success:^{
-      [self getPublicGroups];
-      [SVProgressHUD showSuccessWithStatus:kGroupJoined];
-    } failure:^(BayunError error) {
-      [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
-    }];
+    [SVProgressHUD showInfoWithStatus:@"Join public group is not available in the current SDK build."];
   }];
   
   UIAlertAction* noButton = [UIAlertAction

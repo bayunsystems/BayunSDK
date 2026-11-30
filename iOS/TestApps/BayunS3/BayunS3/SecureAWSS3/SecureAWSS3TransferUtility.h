@@ -6,7 +6,7 @@
 #import <Foundation/Foundation.h>
 #import <AWSCore/AWSCore.h>
 #import <AWSS3TransferUtility.h>
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
 
 NS_ASSUME_NONNULL_BEGIN
 

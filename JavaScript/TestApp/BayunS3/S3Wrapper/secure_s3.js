@@ -11,7 +11,7 @@ let keyGenerationPolicy;
 
 class SecureS3 {
   constructor(
-    bayunSessionId,
+    session,
     apiVersion,
     accessKeyId,
     secretAccessKey,
@@ -19,32 +19,35 @@ class SecureS3 {
     region,
     bucket
   ) {
-    if (
-      bayunSessionId &&
-      apiVersion &&
-      accessKeyId &&
-      secretAccessKey &&
-      signatureVersion &&
-      region &&
-      bucket
-    ) {
-      this.bayunSessionId = bayunSessionId;
-      this.apiVersion = apiVersion;
-      this.accessKeyId = accessKeyId;
-      this.secretAccessKey = secretAccessKey;
-      this.signatureVersion = signatureVersion;
-      this.region = region;
-      this.bucket = bucket;
-      this.initS3();
-    } else {
-      console.log("Some parameters didn't found");
+    const missing = [];
+    if (!session) missing.push("session");
+    if (!apiVersion) missing.push("apiVersion");
+    if (!accessKeyId) missing.push("accessKeyId");
+    if (!secretAccessKey) missing.push("secretAccessKey");
+    if (!signatureVersion) missing.push("signatureVersion");
+    if (!region) missing.push("region");
+    if (!bucket) missing.push("bucket");
+    if (missing.length) {
+      throw new Error(
+        "SecureS3 is missing " +
+          missing.join(", ") +
+          ". Set s3.bucket in js/config.js to your S3 bucket name."
+      );
     }
+    this.session = session;
+    this.apiVersion = apiVersion;
+    this.accessKeyId = accessKeyId;
+    this.secretAccessKey = secretAccessKey;
+    this.signatureVersion = signatureVersion;
+    this.region = region;
+    this.bucket = bucket;
+    this.ready = this.initS3();
   }
 
   initS3 = async () => {
     try {
       if (!window.AWS) {
-        return;
+        throw new Error("AWS SDK did not load.");
       }
       if (!isConfigUpdate) {
         window.AWS.config.update({ region: this.region });
@@ -52,17 +55,17 @@ class SecureS3 {
       }
 
       s3 = new window.AWS.S3({
+        apiVersion: this.apiVersion,
+        signatureVersion: this.signatureVersion,
+        region: this.region,
         credentials: new window.AWS.Credentials({
-          apiVersion: this.apiVersion,
           accessKeyId: this.accessKeyId,
           secretAccessKey: this.secretAccessKey,
-          signatureVersion: this.signatureVersion,
-          region: this.region,
-          Bucket: this.bucket,
         }),
       });
     } catch (error) {
       console.log(error);
+      throw error;
     }
   };
 
@@ -101,7 +104,7 @@ class SecureS3 {
     name,
     DownloadCallBack,
     unlockTextCallBack,
-    bayunSessionId
+    session
   ) => {
     let data;
     try {
@@ -116,10 +119,7 @@ class SecureS3 {
     console.log("__Base64String", Base64String);
 
     try {
-      var unlocked_Text = await unlockTextCallBack(
-        bayunSessionId,
-        Base64String
-      );
+      var unlocked_Text = await unlockTextCallBack(session, Base64String);
       console.log("unlockedText", unlocked_Text);
       await DownloadCallBack(unlocked_Text, data.ContentType, name);
     } catch (error) {
@@ -171,35 +171,31 @@ class SecureS3 {
     return bytes.buffer;
   };
 
-  unlockTextForImage = async (sessionId, text) => {
-    var unlockedText = await bayunCoreObjectS3
-      .unlockFileText(sessionId, text)
-      .then((res) => res);
-    return unlockedText;
+  unlockTextForImage = async (session, text) => {
+    return session.unlockFileText({ lockedText: text });
   };
 
   lockTextForImage = async (
-    sessionId,
+    session,
     text,
     encryptionPolicy,
     keyGenerationPolicy,
     groupId
   ) => {
-    console.log("session id for locking", sessionId);
-    var lockedText = await bayunCoreObjectS3.lockFileText(
-      sessionId,
+    const options = {
       text,
       encryptionPolicy,
       keyGenerationPolicy,
-      groupId
-    );
-    console.log("lockedText = ", lockedText);
-    return lockedText;
+    };
+    if (groupId) {
+      options.groupId = groupId;
+    }
+    return session.lockFileText(options);
   };
 
   proccedUpload = async (textToLock, type, name) => {
     let lockedText = await this.lockTextForImage(
-      this.bayunSessionId,
+      this.session,
       textToLock,
       encryptionPolicy,
       keyGenerationPolicy,
@@ -232,27 +228,35 @@ class SecureS3 {
       name,
       this.writeFileTextToFile,
       this.unlockTextForImage,
-      this.bayunSessionId
+      this.session
     );
   };
 
-  upload = async (file) => {
+  upload = (file) => {
     var type = file.type;
     var name = file.name;
-    var reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = await function () {
-      var inputData = reader.result;
-      console.log("inputData = ", inputData);
-      var replaceValue = inputData.split(",")[0];
-      var metaData = replaceValue;
-      var fileText = inputData.replace(replaceValue + ",", "");
-      fileInfoObject = {
-        fileText: fileText,
-        metaData: metaData,
+    return new Promise((resolve, reject) => {
+      var reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          var inputData = reader.result;
+          console.log("inputData = ", inputData);
+          var replaceValue = inputData.split(",")[0];
+          var metaData = replaceValue;
+          var fileText = inputData.replace(replaceValue + ",", "");
+          fileInfoObject = {
+            fileText: fileText,
+            metaData: metaData,
+          };
+          await this.proccedUpload(fileInfoObject.fileText, type, name);
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
       };
-      this.proccedUpload(fileInfoObject.fileText, type, name);
-    }.bind(this);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
   };
 
   downloadFile = async (name) => {
@@ -261,25 +265,7 @@ class SecureS3 {
       name,
       this.writeFileTextToFile,
       this.unlockTextForImage,
-      this.bayunSessionId
+      this.session
     );
   };
 }
-
-let bayunCoreObjectS3;
-
-function initBayunCoreS3() {
-  bayunCoreObjectS3 = BayunCore.init(
-    BayunConstants.BAYUN_APP_ID,
-    BayunConstants.BAYUN_APP_SECRET,
-    BayunConstants.BAYUN_APP_SALT,
-    localStorageModeBayun,
-    BayunConstants.BASE_URL,
-    BayunConstants.BAYUN_SERVER_PUBLIC_KEY,
-    BayunConstants.ENABLE_FACE_RECOGNITION
-  );
-  console.log("Instanciated_BayunCore_Object_S3");
-}
-
-var localStorageModeBayun = BayunCore.LocalDataEncryptionMode.SESSION_MODE;
-initBayunCoreS3();

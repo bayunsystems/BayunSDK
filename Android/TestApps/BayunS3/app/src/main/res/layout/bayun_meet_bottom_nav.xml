@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/meet_bottom_nav"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/white"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/bayun_line" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/meet_nav_chats"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bayun_bottom_nav_item"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="@string/meet_nav_chats"
+            android:textColor="@color/bayun_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/meet_nav_meetings"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bayun_bottom_nav_item_active"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="@string/meet_nav_meetings"
+            android:textColor="@color/bayun_teal_dark"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/meet_nav_files"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bayun_bottom_nav_item"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="@string/meet_nav_files"
+            android:textColor="@color/bayun_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/meet_nav_admin"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bayun_bottom_nav_item"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="@string/meet_nav_admin"
+            android:textColor="@color/bayun_muted"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

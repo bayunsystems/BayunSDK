@@ -5,3 +5,4 @@ BayunS3.xcodeproj/project.xcworkspace/xcuserdata/
 build/
 Podfile.lock
 Pods
+Bayun.xcframework

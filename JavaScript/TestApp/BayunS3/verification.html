@@ -38,7 +38,7 @@
             let email = document.getElementById("emailInputRegister").value;
             let code = document.getElementById("code").value;
 
-            var sAuth = new SecureAuthentication(localStorage.getItem("companyName"));
+            var sAuth = new SecureAuthentication(localStorage.getItem("bayunCompanyName"));
             sAuth.confirmSignUp(email,code);
         }
     </script>

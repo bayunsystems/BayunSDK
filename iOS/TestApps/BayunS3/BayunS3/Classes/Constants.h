@@ -3,19 +3,26 @@
 //  Bayun
 //
 //  Created by Preeti Gaur on 02/06/2015.
-//  Copyright (c) 2023 Bayun Systems, Inc. All rights reserved.
+//  Copyright (c) 2015 Bayun Systems, Inc. All rights reserved.
 //
 
 #import <Foundation/Foundation.h>
-#import "AWSServiceEnum.h"
+// AWSRegionType forward declaration (actual import in Constants.m)
+// This avoids importing AWS headers in .pch file
+typedef NS_ENUM(NSInteger, AWSRegionType);
 
 @interface Constants : NSObject
 
+extern NSString *const kOrg;
 extern NSString *const kCompany;
 extern NSString *const kSelectedEncryptionPolicy;
 extern NSString *const kSelectedKeyGenPolicy;
 
 extern NSString *const kIsUserLoggedIn;
+/// User preference: persist session across launches (mirrors web "Keep me signed in").
+extern NSString *const kBayunKeepMeSignedIn;
+/// Optional Face ID / biometric unlock before restoring a persisted session (default off).
+extern NSString *const kBayunBiometricLogin;
 extern NSString *const kPlaceholderTextView ;
 extern NSString *const kNewFileCreated;
 
@@ -73,8 +80,14 @@ extern NSString *const CognitoIdentityPoolId;
 extern NSString *const kBayunBaseURL;
 extern NSString *const kBayunAppId;
 extern NSString *const kBayunAppSecret;
+extern NSString *const kDefaultOrgName;
 extern NSString *const kDefaultCompanyName;
 extern NSString *const kBayunApplicationSalt;
 extern NSString *const kBayunServerKey;
+
+/// Meet Socket.IO signaling origin (Android `meet_signaling_url` / WebRTC-E2EE).
+extern NSString *const kMeetSignalingURL;
+/// Meet HTTP base used by web peers (`meet_webrtc_base_url`).
+extern NSString *const kMeetWebRtcBaseURL;
 
 @end

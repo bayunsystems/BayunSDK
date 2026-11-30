@@ -1,10 +1,14 @@
 //
 //  SecureAuthentication.m
-//  Copyright © 2023 Bayun Systems, Inc. All rights reserved.
+//  CognitoYourUserPoolsSample
+//
+//  Created by Preeti Gaur on 07/09/17.
+//  Copyright © 2017 Bayun Systems, Inc. All rights reserved.
 //
 
 #import "SecureAuthentication.h"
-#import <Bayun/BayunCore.h>
+#import <BayunSDK/BayunSDK.h>
+#import "Constants.h"
 
 NSString *const SecureAuthenticationErrorDomain = @"com.bayun.SecureAuthenticationErrorDomain";
 
@@ -51,19 +55,15 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
       block(task);
     } else {
       
-      //Register with Bayun Key Management Server
-      BayunAppCredentials *appCredentials = [[BayunAppCredentials alloc] initWithAppId:self.appId
-                                                                             appSecret:self.appSecret
-                                                                               appSalt:self.appSalt
-                                                                               baseURL:kBayunBaseURL
-                                                                  bayunServerPublicKey:kBayunServerKey ];
-      
+      // Using deprecated API - will show deprecation warning in Xcode
+      // TODO: Migrate to new SDK: registerEmployeeWithSessionId:companyName:companyEmployeeId:password:callback:
+      // Note: bayunAppCredentials parameter is ignored - SDK must be initialized globally via initializeWithAppId:...
       if (registerBayunWithPwd) {
-        [[BayunCore sharedInstance] registerWithCompanyName:self.companyName
+        [[BayunSDK sharedInstance] registerWithCompanyName:self.companyName
                                            uiViewController:self
                                           companyEmployeeId:username
                                                    password:password
-                                        bayunAppCredentials:appCredentials
+                                        bayunAppCredentials:nil  // Ignored - SDK uses global initialization
                                   authorizeEmployeeCallback:^(NSString *employeePublicKey) {
           NSLog(@"employeePublicKey : %@",employeePublicKey);
           //Authorization of employeePublicKey is Pending
@@ -78,12 +78,12 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
         
       } else {
         
-        [[BayunCore sharedInstance] registerWithCompanyName:self.companyName
+        [[BayunSDK sharedInstance] registerWithCompanyName:self.companyName
                                            uiViewController:self
                                           companyEmployeeId:username
                                                       email:self.email
                                         isCompanyOwnedEmail:true
-                                        bayunAppCredentials:appCredentials
+                                        bayunAppCredentials:nil  // Ignored - SDK uses global initialization
                                  newUserCredentialsCallback:nil
                                   securityQuestionsCallback:nil
                                          passphraseCallback:nil
@@ -116,16 +116,12 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
                 }
             }else {
                 //return to signin screen
-              BayunAppCredentials *appCredentials = [[BayunAppCredentials alloc] initWithAppId:self.appId
-                                                                                     appSecret:self.appSecret
-                                                                                       appSalt:self.appSalt
-                                                                                       baseURL:kBayunBaseURL
-                                                                          bayunServerPublicKey:kBayunServerKey
-              ];
-              
+              // TODO: Migrate registration to new SDK API
+              // Registration API has changed significantly in new SDK
+              /*
               if (self.registerBayunWithPassword) {
                 
-                [[BayunCore sharedInstance] registerWithCompanyName:self.companyName
+                [[BayunSDK sharedInstance] registerWithCompanyName:self.companyName
                                                    uiViewController:self
                                                   companyEmployeeId:user.username password:self.userPassword bayunAppCredentials:appCredentials authorizeEmployeeCallback:^(NSString *employeePublicKey) {
                   NSLog(@"employeePublicKey : %@",employeePublicKey);
@@ -139,7 +135,7 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
                 }];
               } else {
                 
-                [[BayunCore sharedInstance] registerWithCompanyName:self.companyName
+                [[BayunSDK sharedInstance] registerWithCompanyName:self.companyName
                                                    uiViewController:self
                                                   companyEmployeeId:user.username
                                                               email:self.email
@@ -160,6 +156,9 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
                   [self executeBlock:block withBayunError:errorCode];
                 }];
               }
+              */
+              // Registration not yet migrated - return error
+              [self executeBlock:block withBayunError:BayunErrorSomethingWentWrong];
               
             }
         return nil;
@@ -179,22 +178,10 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
         if (task.error) {
             block(task);
         } else {
-          //return to signin screen
-          BayunAppCredentials *appCredentials = [[BayunAppCredentials alloc] initWithAppId:self.appId
-                                                                                 appSecret:self.appSecret
-                                                                                   appSalt:self.appSalt
-                                                                                   baseURL:kBayunBaseURL
-                                                                      bayunServerPublicKey:kBayunServerKey
-          ];
-          
-          [[BayunCore sharedInstance] loginWithCompanyName:self.companyName
-                                          uiViewController:self
+          [[BayunSDK sharedInstance] loginWithCompanyName:self.companyName
                                          companyEmployeeId:username
                                                   password:password
-                                        autoCreateEmployee:true
-                                 securityQuestionsCallback:nil
-                                        passphraseCallback:nil
-                                       bayunAppCredentials:appCredentials
+                                      autoCreateEmployee:NO
                                                    success:^{
             //Bayun Authentication Successful
             block(task);
@@ -209,7 +196,7 @@ registerBayunWithPwd:(BOOL)registerBayunWithPwd
 
 - (void)signOut:(AWSCognitoIdentityUser*)user {
     [user signOut];
-    [[BayunCore sharedInstance] logout];
+    [[BayunSDK sharedInstance] clearSessionForLogoutWithLmsBaseURL:kBayunBaseURL];
 }
 
 - (void)forgotPasswordWithBlock:(AWSContinuationBlock)block {

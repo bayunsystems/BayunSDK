@@ -7,6 +7,7 @@ import android.os.Looper;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,7 +24,9 @@ import com.bayun.util.Constants;
 import com.bayun.util.RecyclerItemClickListener;
 import com.bayun.util.Utility;
 import com.bayun.R;
-import com.bayun_module.Group;
+import com.bayun.stubs.Group;
+import com.bayunsystems.bayunsdk.BayunGroupInfo;
+import com.bayunsystems.bayunsdk.BayunSDK;
 
 import java.util.ArrayList;
 
@@ -45,7 +48,7 @@ public class MyGroupsFragment extends BaseFragment {
         myGroupsArray = (ArrayList<Group>) message.getData().getSerializable(Constants.MY_GROUPS_ARRAY);
 
         if(getActivity()!=null){
-            getActivity().runOnUiThread(() -> progressBar.setVisibility(View.GONE));
+            getActivity().runOnUiThread(() -> Utility.hideLoadingOverlay(progressBar));
 
         }
 
@@ -117,7 +120,7 @@ public class MyGroupsFragment extends BaseFragment {
                         SecureTransferUtility.setGroupId(groupId);
                         BayunApplication.tinyDB.putInt(Constants.SHARED_PREFERENCES_OLD_ENCRYPTION_POLICY_ON_DEVICE,
                                 SecureTransferUtility.getEncryptionPolicyOnDevice());
-                        SecureTransferUtility.setEncryptionPolicyOnDevice(BayunApplication.bayunCore.ENCRYPTION_POLICY_GROUP);
+                        SecureTransferUtility.setEncryptionPolicyOnDevice(SecureTransferUtility.ENCRYPTION_POLICY_GROUP);
 
                         Intent intent = new Intent(getActivity(), ViewGroupActivity.class);
                         String groupName = myGroups.get(position).getName();
@@ -128,7 +131,9 @@ public class MyGroupsFragment extends BaseFragment {
                     @Override
                     public void onLongItemClick(View view, int position) {
                         if (Utility.isNetworkAvailable()) {
-                            if (BayunApplication.bayunCore.isEmployeeActive())
+                            // Check if session exists (equivalent to isEmployeeActive)
+                            String sessionId = BayunSDK.Companion.getInstance().getSessionId();
+                            if (sessionId != null && !sessionId.isEmpty())
                                 deleteListItemDialog(position);
                             else {
                                 Utility.displayToast(Constants.ERROR_USER_INACTIVE, Toast.LENGTH_LONG);
@@ -150,9 +155,67 @@ public class MyGroupsFragment extends BaseFragment {
      * get joined groups through BayunCore
      */
     public void getMyGroups() {
-        progressBar.setVisibility(View.VISIBLE);
-        BayunApplication.bayunCore.getMyGroups(getMyGroupsSuccessCallback,
-                Utility.getDefaultFailureCallback(getActivity(), progressBar));
+        Utility.showLoadingOverlay(progressBar);
+        BayunSDK.Companion.getInstance().getMyGroups(
+                groups -> {
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            Utility.hideLoadingOverlay(progressBar);
+                            populateMyGroups(groups);
+                        });
+                    }
+                    return kotlin.Unit.INSTANCE;
+                },
+                error -> {
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            Utility.hideLoadingOverlay(progressBar);
+                            setUpEmptyView();
+                            Log.e("MyGroupsFragment", "getMyGroups failed: " + error);
+                            if (isSessionError(error)) {
+                                Utility.displayToast(error, Toast.LENGTH_LONG);
+                            }
+                        });
+                    }
+                    return kotlin.Unit.INSTANCE;
+                }
+        );
+    }
+
+    private void populateMyGroups(java.util.List<BayunGroupInfo> groups) {
+        myGroups = new ArrayList<>();
+        for (BayunGroupInfo groupInfo : groups) {
+            GroupInfo info = new GroupInfo();
+            info.setId(groupInfo.getGroupId());
+            info.setName(groupInfo.getGroupName());
+            info.setType(groupInfo.getGroupType());
+            myGroups.add(info);
+        }
+        if (myGroups.isEmpty()) {
+            setUpEmptyView();
+        } else {
+            setUpListView();
+            GroupsAdapter groupsAdapter = new GroupsAdapter(myGroups);
+            RecyclerView.LayoutManager mLayoutManager = new LinearLayoutManager(getActivity());
+            recyclerView.setLayoutManager(mLayoutManager);
+            recyclerView.setItemAnimator(new DefaultItemAnimator());
+            if (getActivity() != null) {
+                recyclerView.addItemDecoration(new DividerItemDecoration(getActivity()));
+            }
+            groupsAdapter.notifyDataSetChanged();
+            recyclerView.setAdapter(groupsAdapter);
+        }
+    }
+
+    /** True when the user should re-authenticate (toast-worthy on list screens). */
+    static boolean isSessionError(String error) {
+        if (error == null) {
+            return false;
+        }
+        String lower = error.toLowerCase();
+        return lower.contains("session expired")
+                || lower.contains("sign in again")
+                || lower.contains("no active session");
     }
 
     /**
@@ -185,7 +248,7 @@ public class MyGroupsFragment extends BaseFragment {
         SecureTransferUtility.setGroupId(groupId);
         BayunApplication.tinyDB.putInt(Constants.SHARED_PREFERENCES_OLD_ENCRYPTION_POLICY_ON_DEVICE,
                 SecureTransferUtility.getEncryptionPolicyOnDevice());
-        SecureTransferUtility.setEncryptionPolicyOnDevice(BayunApplication.bayunCore.ENCRYPTION_POLICY_GROUP);
+        SecureTransferUtility.setEncryptionPolicyOnDevice(SecureTransferUtility.ENCRYPTION_POLICY_GROUP);
 
         Intent intent = new Intent(getActivity(), ViewGroupActivity.class);
         String groupName = myGroups.get(position).getName();
@@ -196,7 +259,9 @@ public class MyGroupsFragment extends BaseFragment {
     @Override
     public void onItemLongPress(View childView, int position) {
         if (Utility.isNetworkAvailable()) {
-            if (BayunApplication.bayunCore.isEmployeeActive())
+            // Check if session exists (equivalent to isEmployeeActive)
+            String sessionId = BayunSDK.Companion.getInstance().getSessionId();
+            if (sessionId != null && !sessionId.isEmpty())
                 deleteListItemDialog(position);
             else {
                 Utility.displayToast(Constants.ERROR_USER_INACTIVE, Toast.LENGTH_LONG);
@@ -216,10 +281,30 @@ public class MyGroupsFragment extends BaseFragment {
         Utility.decisionAlert(getActivity(), "Delete Group?",
                 message, getString(R.string.yes), getString(R.string.no),
                 (dialog, which) -> {
-                    getActivity().runOnUiThread(() -> progressBar.setVisibility(View.VISIBLE));
-                    BayunApplication.bayunCore.deleteGroup(myGroups.get(position).getId(),
-                            deleteGroupSuccessCallback, Utility.getDefaultFailureCallback(getActivity(),
-                                    progressBar));
+                    getActivity().runOnUiThread(() -> Utility.showLoadingOverlay(progressBar));
+                    String groupId = myGroups.get(position).getId();
+                    BayunSDK.Companion.getInstance().deleteGroup(
+                            groupId,
+                            () -> {
+                                if (getActivity() != null) {
+                                    getActivity().runOnUiThread(() -> {
+                                        Utility.hideLoadingOverlay(progressBar);
+                                        updateRecyclerView();
+                                        Utility.displayToast("Group Deleted Successfully.", Toast.LENGTH_LONG);
+                                    });
+                                }
+                                return kotlin.Unit.INSTANCE;
+                            },
+                            error -> {
+                                if (getActivity() != null) {
+                                    getActivity().runOnUiThread(() -> {
+                                        Utility.hideLoadingOverlay(progressBar);
+                                        Utility.displayToast(error, Toast.LENGTH_LONG);
+                                    });
+                                }
+                                return kotlin.Unit.INSTANCE;
+                            }
+                    );
                     dialog.cancel();
                 }, (dialog, which) -> dialog.cancel());
     }

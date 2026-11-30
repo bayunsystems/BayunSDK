@@ -5,7 +5,9 @@
 package com.bayun.S3wrapper;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Handler;
+import android.os.Message;
 
 import com.amazonaws.AmazonClientException;
 import com.amazonaws.ClientConfiguration;
@@ -28,8 +30,9 @@ import com.bayun.R;
 import com.bayun.app.BayunApplication;
 import com.bayun.aws.AWSS3Manager;
 import com.bayun.util.Constants;
-import com.bayun_module.BayunCore;
-import com.bayun_module.util.BayunException;
+import com.bayunsystems.bayunsdk.BayunSDK;
+import kotlin.Unit;
+import com.bayun.S3wrapper.SecureTransferUtility;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -60,7 +63,7 @@ import static com.amazonaws.services.s3.internal.Constants.MB;
 
 public class  SecureAmazonS3Client extends AmazonS3Client {
 
-    private final BayunCore bayunCore;
+    // BayunSDK is accessed via BayunSDK.getInstance() - no need for instance variable
     /**
      * Default minimum part size for upload parts. Anything below this will use
      * a single upload
@@ -79,8 +82,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
      */
     public SecureAmazonS3Client(AWSCredentials awsCredentials, Context context) {
         super(awsCredentials);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt), BayunApplication.isDeviceLock);;
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -98,9 +100,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
      */
     public SecureAmazonS3Client(AWSCredentials awsCredentials, ClientConfiguration clientConfiguration, Context context) {
         super(awsCredentials, clientConfiguration);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -114,9 +114,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
      */
     public SecureAmazonS3Client(AWSCredentialsProvider credentialsProvider, Context context) {
         super(credentialsProvider);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -134,9 +132,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
     public SecureAmazonS3Client(AWSCredentialsProvider credentialsProvider,
                                 ClientConfiguration clientConfiguration, Context context) {
         super(credentialsProvider, clientConfiguration);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -155,9 +151,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
     public SecureAmazonS3Client(AWSCredentialsProvider credentialsProvider,
                                 ClientConfiguration clientConfiguration, HttpClient httpClient, Context context) {
         super(credentialsProvider, clientConfiguration, httpClient);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url), context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -174,9 +168,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
      */
     public SecureAmazonS3Client(ClientConfiguration clientConfiguration, Context context) {
         super(clientConfiguration);
-        bayunCore = new BayunCore(context, context.getResources().getString(R.string.base_url),context.getResources().getString(R.string.bayun_server_public_key),context.getResources().getString(R.string.app_id),
-                context.getResources().getString(R.string.app_secret),context.getResources().getString(R.string.app_salt),BayunApplication.isDeviceLock);
-
+        // BayunSDK is initialized in BayunApplication - no need to create instance here
     }
 
     /**
@@ -192,8 +184,53 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
                                      Handler.Callback failure) throws AmazonClientException {
         PutObjectResult putObjectResult = null;
         CompleteMultipartUploadResult completeMultipartUploadResult = null;
-        bayunCore.lockFile(file.getAbsolutePath(), encryptionPolicy, keyGenerationPolicy, groupId,
-                success, failure);
+        
+        // Lock file using new API - note: this is async, but we need to wait for it
+        // For now, we'll use a synchronous approach by blocking on the callback
+        final Object lock = new Object();
+        final boolean[] lockSuccess = {false};
+        final String[] errorMsg = {null};
+        
+        BayunSDK.Companion.getInstance().lockFile(
+                file.getAbsolutePath(),
+                encryptionPolicy,
+                keyGenerationPolicy,
+                groupId,
+                lockedFilePath -> {
+                    synchronized (lock) {
+                        lockSuccess[0] = true;
+                        lock.notify();
+                    }
+                    return Unit.INSTANCE;
+                },
+                error -> {
+                    synchronized (lock) {
+                        lockSuccess[0] = false;
+                        errorMsg[0] = error;
+                        lock.notify();
+                    }
+                    return Unit.INSTANCE;
+                }
+        );
+        
+        // Wait for lock to complete
+        synchronized (lock) {
+            try {
+                lock.wait(30000); // 30 second timeout
+            } catch (InterruptedException e) {
+                throw new AmazonClientException("Lock file interrupted: " + e.getMessage());
+            }
+        }
+        
+        if (!lockSuccess[0]) {
+            Message msg = new Message();
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.ERROR, errorMsg[0] != null ? errorMsg[0] : "Lock file failed");
+            msg.setData(bundle);
+            failure.handleMessage(msg);
+            throw new AmazonClientException("Lock file failed: " + errorMsg[0]);
+        }
+        
         try {
             if (shouldUploadInMultipart(file)) {
                 completeMultipartUploadResult = multipartUpload(bucketName, key, file);
@@ -208,7 +245,7 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
             } else {
                 putObjectResult = super.putObject(bucketName, key, file);
             }
-        } catch (BayunException exception) {
+        } catch (Exception exception) {
             throw new AmazonClientException(exception.getMessage());
         }
         return putObjectResult;
@@ -243,13 +280,56 @@ public class  SecureAmazonS3Client extends AmazonS3Client {
 
             byte[] encryptedData = IOUtils.toByteArray(objectContent);
             String groupId = null;
-            if (AWSS3Manager.getInstance().getEncryptionPolicyOnDevice() == BayunCore.ENCRYPTION_POLICY_GROUP) {
+            if (AWSS3Manager.getInstance().getEncryptionPolicyOnDevice() == SecureTransferUtility.ENCRYPTION_POLICY_GROUP) {
                 groupId = AWSS3Manager.getInstance().getGroupId();
             }
-            bayunCore.lockData(encryptedData, AWSS3Manager.getInstance().getEncryptionPolicyOnDevice(),
-                    AWSS3Manager.getInstance().getKeyGenerationPolicyOnDevice(), groupId, success, failure);
+            
+            // Unlock data using new API - note: this is async, but we need to wait for it
+            final Object lock = new Object();
+            final boolean[] unlockSuccess = {false};
+            final byte[][] unlockedData = {null};
+            final String[] errorMsg = {null};
+            
+            BayunSDK.Companion.getInstance().unlockData(
+                    encryptedData,
+                    data -> {
+                        synchronized (lock) {
+                            unlockSuccess[0] = true;
+                            unlockedData[0] = data;
+                            lock.notify();
+                        }
+                        return Unit.INSTANCE;
+                    },
+                    error -> {
+                        synchronized (lock) {
+                            unlockSuccess[0] = false;
+                            errorMsg[0] = error;
+                            lock.notify();
+                        }
+                        return Unit.INSTANCE;
+                    }
+            );
+            
+            // Wait for unlock to complete
+            synchronized (lock) {
+                try {
+                    lock.wait(30000); // 30 second timeout
+                } catch (InterruptedException e) {
+                    throw new AmazonClientException("Unlock data interrupted: " + e.getMessage());
+                }
+            }
+            
+            if (!unlockSuccess[0]) {
+                throw new AmazonClientException("Unlock data failed: " + errorMsg[0]);
+            }
+            
+            // Set the unlocked data in the S3Object
+            if (unlockedData[0] != null) {
+                InputStream stream = new ByteArrayInputStream(unlockedData[0]);
+                s3Object.setObjectContent(stream);
+            }
 
-        } catch (BayunException | IOException exception) {
+        } catch (IOException exception) {
             throw new AmazonClientException(exception.getMessage());
         }
         return s3Object;
