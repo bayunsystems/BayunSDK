@@ -21,12 +21,6 @@
     <string name="app_id">YOUR_APP_ID</string>
     <string name="app_secret">YOUR_APP_SECRET</string>
 
-
-
-<!--    &lt;!&ndash; Bayun Application Salt (same as iOS) &ndash;&gt;-->
-<!--    <string name="app_salt">YOUR_APPLICATION_SALT</string>-->
-<!--    -->
-    
     <!-- login activity values -->
     <string name="company_name">Company</string>
     <string name="employee_id">Employee</string>

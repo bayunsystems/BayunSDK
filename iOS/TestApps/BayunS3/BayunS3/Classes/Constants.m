@@ -73,7 +73,6 @@ NSString *const CognitoIdentityPoolId = @"YOUR_COGNITO_IDENTITY_POOL_ID";
 // Test server (YOUR_LMS_HOST) — passcode / mobile smoke (valid app from admin)
 // NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 // NSString *const kBayunAppId = @"YOUR_APP_ID";
-// NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 // NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 // NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 // NSString *const kDefaultOrgName = @"your-org.example";
@@ -82,7 +81,6 @@ NSString *const CognitoIdentityPoolId = @"YOUR_COGNITO_IDENTITY_POOL_ID";
 // Sandbox LMS — store / TestFlight / Play internal (BayunS3 Consumer app)
 // NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 // NSString *const kBayunAppId = @"YOUR_APP_ID";
-// NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 // NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 // NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 // NSString *const kDefaultOrgName = @"your-org.example";
@@ -90,7 +88,6 @@ NSString *const CognitoIdentityPoolId = @"YOUR_COGNITO_IDENTITY_POOL_ID";
 // Test LMS (YOUR_LMS_HOST) — YOUR_LMS Meet app (same as BayunTestApp / CrossPlatformUnlockTest / member@your-org.example)
 NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 NSString *const kBayunAppId = @"YOUR_APP_ID";
-NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 NSString *const kDefaultOrgName = @"apple.com";
@@ -103,7 +100,6 @@ NSString *const kDefaultOrgName = @"apple.com";
 // Older YOUR_LMS_HOST app (OTP / S3 local testing — superseded by Consumer block above):
 // NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 // NSString *const kBayunAppId = @"YOUR_APP_ID";
-// NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 // NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 // NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 // NSString *const kDefaultOrgName = @"your-org.example";
@@ -111,7 +107,6 @@ NSString *const kDefaultOrgName = @"apple.com";
 // Local LMS — separate-keys Consumer app (simulator → host :8080)
 // NSString *const kBayunBaseURL = @"http://localhost:8080/";
 // NSString *const kBayunAppId = @"YOUR_APP_ID";
-// NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 // NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 // NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 // NSString *const kDefaultOrgName = @"your-org.example";
@@ -119,7 +114,6 @@ NSString *const kDefaultOrgName = @"apple.com";
 // Older local app credentials (superseded by prefer-local block above):
 // NSString *const kBayunBaseURL = @"http://localhost:8080";
 // NSString *const kBayunAppId = @"YOUR_APP_ID";
-// NSString *const kBayunApplicationSalt = @"YOUR_APPLICATION_SALT";
 // NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 // NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 // NSString *const kDefaultCompanyName = @"Metacube";

@@ -57,8 +57,6 @@ struct TestConfig {
     std::string appId = getEnvOrDefault("BAYUN_TEST_APP_ID", "YOUR_APP_ID");
     std::string appSecret = getEnvOrDefault("BAYUN_TEST_APP_SECRET", "YOUR_APP_SECRET");
     std::string localStorageDEK = getEnvOrDefault("BAYUN_TEST_LOCAL_STORAGE_DEK", "");
-    /** LMS app salt (reference only); `BayunCore::getInstance` takes local temp path, not salt. */
-    std::string appSalt = getEnvOrDefault("BAYUN_TEST_APP_SALT", "YOUR_APPLICATION_SALT");
     std::string bayunServerPublicKey = getEnvOrDefault("BAYUN_TEST_SERVER_PUBLIC_KEY", "-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,");
     std::string companyName = "cpp_test_" + std::to_string(std::time(nullptr));
     std::string password = getEnvOrDefault("BAYUN_TEST_PASSWORD", "123456");
@@ -294,7 +292,7 @@ int main() {
     std::cout << COLOR_CYAN << "[test_sdk] Local storage DEK length: " << config.localStorageDEK.size() << COLOR_RESET << std::endl;
     Bayun::BayunCore::setLocalStorageDEK(config.localStorageDEK);
     if (config.verboseEnvConfig) {
-        std::cout << COLOR_CYAN << "[test_sdk] Env keys: BAYUN_TEST_BASE_URL, BAYUN_TEST_APP_ID, BAYUN_TEST_APP_SECRET, BAYUN_TEST_LOCAL_STORAGE_DEK, BAYUN_TEST_APP_SALT, BAYUN_TEST_SERVER_PUBLIC_KEY, BAYUN_TEST_PASSWORD, BAYUN_TEST_VERBOSE_CONFIG" << COLOR_RESET << std::endl;
+        std::cout << COLOR_CYAN << "[test_sdk] Env keys: BAYUN_TEST_BASE_URL, BAYUN_TEST_APP_ID, BAYUN_TEST_APP_SECRET, BAYUN_TEST_LOCAL_STORAGE_DEK, BAYUN_TEST_SERVER_PUBLIC_KEY, BAYUN_TEST_PASSWORD, BAYUN_TEST_VERBOSE_CONFIG" << COLOR_RESET << std::endl;
     }
     std::cout << COLOR_CYAN << "[test_sdk] ========================================" << COLOR_RESET << std::endl;
     

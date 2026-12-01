@@ -4,15 +4,15 @@ BayunS3 is a sample application that uses overridden methods from AWSS3 SDK for 
 
 ## Getting Started
 
-Register as a developer on the Admin Panel(https://digilockbox.com/admin).
+Register as a developer on the Admin Panel(https://app.bayun.dev/dev-portal/).
 
 On the admin panel, register an email address. You will be asked to set security questions, and an optional passphrase, and select Developer as the account role. After registering as a developer on Bayun, you can create an application in the developer console. You need to provide your App name.
 
-We provide you with a Base URL, Application Id, Application Secret and the server signing public key when your app is registered with Bayun. SDK 3.0 does not use an application salt or face recognition. `baseURL` and `serverPublicKey` are required; there is no default server or built-in key.
+We provide you with a Base URL, Application Id, Application Secret and the server signing public key when your app is registered with Bayun. `baseURL` and `serverPublicKey` are required; there is no default server or built-in key.
 
 The Base URL, Application Id, and Application Secret are needed when the page calls `Bayun.initialize`. The server public key is the new server's signing public key (PEM). Newlines in that PEM may be written as commas.
 
-These should be kept secure. You MUST register every new app with Bayun, and use a different Application Id and Application Secret for every app. Otherwise, the data security of your apps will potentially be compromised, and the admin-panel functionality of different apps (used as a dashboard by enterprise admins for control and visibility) is also likely to get mixed up. A 3.0 SDK needs a 3.0 LMS. Accounts created on an older server cannot be reused.
+These should be kept secure. You MUST register every new app with Bayun, and use a different Application Id and Application Secret for every app. Otherwise, the data security of your apps will potentially be compromised, and the admin-panel functionality of different apps (used as a dashboard by enterprise admins for control and visibility) is also likely to get mixed up. Use credentials from the same LMS environment your SDK build targets. Accounts created on an older or mismatched server cannot be reused.
 
 ## Instructions for use
 

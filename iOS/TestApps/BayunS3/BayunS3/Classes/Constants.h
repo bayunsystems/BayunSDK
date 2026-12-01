@@ -82,7 +82,6 @@ extern NSString *const kBayunAppId;
 extern NSString *const kBayunAppSecret;
 extern NSString *const kDefaultOrgName;
 extern NSString *const kDefaultCompanyName;
-extern NSString *const kBayunApplicationSalt;
 extern NSString *const kBayunServerKey;
 
 /// Meet Socket.IO signaling origin (Android `meet_signaling_url` / WebRTC-E2EE).
