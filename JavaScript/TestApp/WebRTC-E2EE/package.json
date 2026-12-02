@@ -1,0 +1,43 @@
+{
+  "name": "webrtc-e2ee",
+  "version": "1.0.0",
+  "description": "WebRTC Demo with end to end encryption using SFrames library",
+  "main": "server.js",
+  "directories": {
+    "src": "src"
+  },
+  "scripts": {
+    "prebuild": "node scripts/sync-sdk.js",
+    "build": "rm -rf dist && webpack --config webpack.config.js && node scripts/verify-build.js",
+    "start": "npm run build && node server.js"
+  },
+  "author": "Bayun",
+  "license": "ISC",
+  "dependencies": {
+    "@babel/runtime": "^7.29.16",
+    "axios": "^0.20.0",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.17.1",
+    "qs": "^6.17.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io": "^2.3.0",
+    "typescript": "^4.0.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.11.4",
+    "@babel/plugin-transform-runtime": "^7.11.0",
+    "@babel/preset-env": "^7.11.0",
+    "babel-loader": "^8.1.0",
+    "css-loader": "^4.2.1",
+    "file-loader": "^6.0.0",
+    "html-loader": "^1.2.1",
+    "html-webpack-plugin": "^4.3.0",
+    "mini-css-extract-plugin": "^0.10.0",
+    "style-loader": "^1.2.1",
+    "url-loader": "^4.1.0",
+    "webpack": "^4.44.1",
+    "webpack-cli": "^3.3.12",
+    "webpack-node-externals": "^2.5.1"
+  }
+}

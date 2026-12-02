@@ -69,10 +69,15 @@ Sample application in Android, iOS, and JavaScript that uses the S3 wrapper for 
 - Android `TestApps/BayunS3` already depends on `app/libs/Bayun.aar`, copied from `BayunCoreSDK/Bayun.aar`. Refresh it with `copy_bayun_aar_from_coresdk.sh`.
 - iOS `TestApps/BayunS3` embeds `../../BayunCoreSDK/BayunSDK.xcframework`.
 - JavaScript `TestApp/BayunS3` uses `lib/bayun.js`.
+- JavaScript `TestApp/WebRTC-E2EE` uses `src/js/bayun.js` and `src/js/bayunAdmin/` (copied from `BayunCoreSDK`).
 
 #### JavaScript Hello World
 
 `JavaScript/Quick Start/Hello World` is a minimal session-API demo: `Bayun.initialize`, then `app.signIn`, `session.lockText` / `session.unlockText`, and `session.signOut`.
+
+#### JavaScript WebRTC-E2EE
+
+`JavaScript/TestApp/WebRTC-E2EE` is a WebRTC sample with Bayun SFrame E2EE and the Admin component. Set `YOUR_*` credentials in `build-config.js` (or env), then `npm install` and `npm start`, and open http://localhost:8081.
 
 #### Python `hello_bayun`
 
@@ -94,6 +99,7 @@ JavaScript/BayunCoreSDK/lib/bayun.js
 JavaScript/S3Wrapper/
 JavaScript/Quick Start/Hello World
 JavaScript/TestApp/BayunS3
+JavaScript/TestApp/WebRTC-E2EE
 
 Python/BayunCoreSDK/wheels
 Python/TestApps/hello_bayun       # ./run.sh installs from BayunCoreSDK

@@ -1,0 +1,625 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="description" content="WebRTC demo e2ee" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=yes, initial-scale=1, maximum-scale=1"
+    />
+    <meta itemprop="description" content="Client-side WebRTC demo e2ee" />
+    <meta itemprop="name" content="WebRTC demo e2ee" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta id="theme-color" name="theme-color" content="#ffffff" />
+
+    <base target="_blank" />
+
+    <title>Peer connection end to end encryption</title>
+
+    <link
+      href="//fonts.googleapis.com/css?family=Roboto:300,400,500,700"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://maxcdn.bootstrapcdn.com/font-awesome/4.5.0/css/font-awesome.min.css"
+    />
+    <link rel="stylesheet" href="css/main.css" />
+    <script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
+  </head>
+
+  <body>
+    <h1>
+      <div class="heading-container">
+        <div>
+          <div>Bayun WebRTC Video-conferencing using SFrame E2EE</div>
+          <div id="room-id"></div>
+        </div>
+        <div class="user-info-container">
+          <div id="user-info">
+            <div></div>
+            <div id="user-member-id"></div>
+          </div>
+          <button id="settings-icon" class="settings-icon-btn" title="Settings">
+            <i class="fa fa-cog"></i>
+          </button>
+          <div id="account-menu" class="account-menu hidden">
+            <button
+              id="account-menu-button"
+              class="account-menu-btn"
+              title="Accounts"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="account-menu-panel"
+            >
+              <span id="account-menu-label"></span>
+              <i class="fa fa-caret-down" aria-hidden="true"></i>
+            </button>
+            <div id="account-menu-panel" class="account-menu-panel hidden">
+              <div class="account-menu-heading">Accounts</div>
+              <ul id="account-menu-list" class="account-menu-list"></ul>
+              <div class="account-menu-divider"></div>
+              <button id="account-menu-add" class="account-menu-item" type="button">
+                <i class="fa fa-plus" aria-hidden="true"></i>Add account
+              </button>
+              <div id="account-menu-cap-hint" class="account-menu-hint hidden"></div>
+              <button id="account-menu-logout" class="account-menu-item" type="button">
+                <i class="fa fa-sign-out" aria-hidden="true"></i>Log out
+              </button>
+              <button
+                id="account-menu-logout-all"
+                class="account-menu-item danger hidden"
+                type="button"
+              >
+                <i class="fa fa-sign-out" aria-hidden="true"></i>Log out of all accounts
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </h1>
+
+    <div class="banner"><span id="banner"></span></div>
+
+    <div id="login-box" class="login-container auth-card">
+      <div class="auth-card-header">
+        <h2 id="login-title" class="auth-title">Sign In</h2>
+        <div id="add-account-banner" class="add-account-banner hidden">
+          <p class="add-account-text">
+            Sign in to another account, or register a new one. You'll stay signed in to
+            <strong id="add-account-current"></strong> and can switch between them.
+          </p>
+          <button id="add-account-cancel" class="link webrtc-button auth-link-btn" type="button">
+            Cancel and go back
+          </button>
+        </div>
+      </div>
+      <div id="account-chooser" class="account-chooser hidden">
+        <div class="account-chooser-heading">Continue as</div>
+        <ul id="account-chooser-list" class="account-menu-list account-chooser-list"></ul>
+        <div class="account-chooser-divider"><span>Or sign in with another account</span></div>
+      </div>
+      <div class="auth-field">
+        <input
+          id="username"
+          name="username"
+          placeholder="Login Id / Email Address"
+          class="auth-input"
+        />
+      </div>
+      <div id="login-explicit-org-member-section" class="auth-section">
+        <div class="use-passcode auth-checkbox">
+          <input
+            type="checkbox"
+            name="login-explicit-org-member"
+            id="login-explicit-org-member"
+          />
+          <label for="login-explicit-org-member"
+            >Set org name &amp; member ID</label
+          >
+        </div>
+        <div id="login-explicit-fields" class="hidden auth-nested-fields">
+          <div class="auth-field">
+            <input
+              id="login-org-name"
+              name="login-org-name"
+              type="text"
+              placeholder="Organization name"
+              autocomplete="organization"
+              class="auth-input"
+            />
+          </div>
+          <div class="auth-field">
+            <input
+              id="login-member-id"
+              name="login-member-id"
+              type="text"
+              placeholder="Member ID"
+              autocomplete="username"
+              class="auth-input"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="passcode-container auth-field" id="passcode-container">
+        <input
+          id="passcode"
+          name="passcode"
+          type="password"
+          placeholder="Passcode"
+          class="auth-input"
+        />
+        <i id="show-passcode" class="fa fa-eye show-passcode"></i>
+      </div>
+      <div class="auth-options">
+        <div class="agentic-member-option auth-checkbox">
+          <input
+            type="checkbox"
+            name="login-agentic-member"
+            id="login-agentic-member"
+          />
+          <label for="login-agentic-member">Login Agentic Member</label>
+        </div>
+      </div>
+      <div class="auth-actions">
+        <button id="login-button" class="webrtc-button auth-primary-btn">
+          Login
+        </button>
+      </div>
+      <div class="auth-remember keep-loggedIn auth-checkbox">
+        <input type="checkbox" name="keep-loggedIn" id="keep-loggedIn" />
+        <label for="keep-loggedIn">Keep Me Signed In</label>
+      </div>
+      <div class="auth-footer">
+        <button
+          id="link-to-register-button"
+          class="link webrtc-button auth-link-btn"
+        >
+          Register a Bayun account
+        </button>
+        <button
+          id="link-to-authorize-button"
+          class="link webrtc-button auth-link-btn"
+        >
+          Authorize a member
+        </button>
+      </div>
+    </div>
+
+    <div id="register-container" class="login-container auth-card hidden">
+      <div class="back-button-container">
+        <button
+          id="back-from-register"
+          class="back-button link webrtc-button auth-back-btn"
+        >
+          <i class="fa fa-chevron-left"></i><span>back</span>
+        </button>
+      </div>
+      <div class="auth-card-header">
+        <h2 class="auth-title">Create Account</h2>
+      </div>
+      <div class="auth-field">
+        <input
+          id="email"
+          name="email"
+          placeholder="Email Address"
+          class="auth-input"
+        />
+      </div>
+      <div class="auth-options register-checkboxes">
+        <div id="register-explicit-org-member-section" class="auth-section">
+          <div class="use-passcode auth-checkbox">
+            <input
+              type="checkbox"
+              name="register-explicit-org-member"
+              id="register-explicit-org-member"
+            />
+            <label for="register-explicit-org-member"
+              >Set org name &amp; member ID</label
+            >
+          </div>
+          <div id="register-explicit-fields" class="hidden auth-nested-fields">
+            <div class="auth-field">
+              <input
+                id="register-org-name"
+                name="register-org-name"
+                type="text"
+                placeholder="Organization name"
+                autocomplete="organization"
+                class="auth-input"
+              />
+            </div>
+            <div class="auth-field">
+              <input
+                id="register-member-id"
+                name="register-member-id"
+                type="text"
+                placeholder="Member ID"
+                autocomplete="username"
+                class="auth-input"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="agentic-member-option auth-checkbox">
+          <input
+            type="checkbox"
+            name="register-agentic-member"
+            id="register-agentic-member"
+          />
+          <label for="register-agentic-member">Register Agentic Member</label>
+        </div>
+        <div class="auth-checkbox" id="register-verification-option">
+          <input
+            type="checkbox"
+            name="register-verification"
+            id="register-verification"
+          />
+          <label for="register-verification">Enable email verification</label>
+        </div>
+      </div>
+      <div
+        class="passcode-container auth-field"
+        id="register-passcode-container"
+      >
+        <input
+          id="register-passcode"
+          name="register-passcode"
+          type="password"
+          placeholder="Passcode"
+          class="auth-input"
+        />
+        <i id="show-register-passcode" class="fa fa-eye show-passcode"></i>
+      </div>
+      <div
+        class="passcode-container auth-field"
+        id="register-confirm-passcode-container"
+      >
+        <input
+          id="register-passcode-confirm"
+          name="register-passcode-confirm"
+          type="password"
+          placeholder="Confirm Passcode"
+          class="auth-input"
+        />
+        <i
+          id="show-register-passcode-confirm"
+          class="fa fa-eye show-passcode"
+        ></i>
+      </div>
+      <div class="auth-actions">
+        <button id="register-button" class="webrtc-button auth-primary-btn">
+          Register
+        </button>
+      </div>
+      <div class="auth-remember keep-loggedIn auth-checkbox">
+        <input
+          type="checkbox"
+          name="register-keep-loggedIn"
+          id="register-keep-loggedIn"
+        />
+        <label for="register-keep-loggedIn">Keep Me Signed In</label>
+      </div>
+    </div>
+
+    <div id="authorize-container" class="login-container auth-card hidden">
+      <div class="back-button-container">
+        <button
+          id="back-from-authorize"
+          class="back-button link webrtc-button auth-back-btn"
+        >
+          <i class="fa fa-chevron-left"></i><span>back</span>
+        </button>
+      </div>
+      <div class="auth-card-header">
+        <h2 class="auth-title">Authorize Member</h2>
+      </div>
+      <div class="auth-notice" role="status">
+        Make sure you have the correct
+        <span class="auth-notice-emphasis">APP ID</span> and
+        <span class="auth-notice-emphasis">APP SECRET</span> with role auth.
+      </div>
+      <div class="auth-field">
+        <input
+          id="authorize-org-name"
+          name="authorize-org-name"
+          type="text"
+          placeholder="Organization name"
+          autocomplete="organization"
+          class="auth-input"
+        />
+      </div>
+      <div class="auth-field">
+        <input
+          id="authorize-org-member-id"
+          name="authorize-org-member-id"
+          type="text"
+          placeholder="Member ID"
+          autocomplete="username"
+          class="auth-input"
+        />
+      </div>
+      <div class="auth-actions">
+        <button
+          id="authorize-member-button"
+          class="webrtc-button auth-primary-btn"
+        >
+          Authorize member
+        </button>
+      </div>
+    </div>
+
+    <div id="guest-container" class="auth-card guest-card centered">
+      <div class="auth-card-header">
+        <h2 class="auth-title">Join Meeting As Guest</h2>
+      </div>
+      <div class="guest-join-row">
+        <div class="auth-field guest-room-field">
+          <input
+            id="guest-room-input"
+            type="text"
+            placeholder="Room Id"
+            class="auth-input"
+          />
+        </div>
+        <button
+          id="join-as-guest-button"
+          class="webrtc-button auth-primary-btn guest-join-btn"
+        >
+          Join
+        </button>
+      </div>
+    </div>
+
+    <div class="instructions-link">
+      <button
+        id="instructions-link"
+        class="instructions-link link webrtc-button"
+      >
+        How Demo Works?
+      </button>
+    </div>
+
+    <div id="meeting-room" class="hidden">
+      <div>
+        <button id="back-to-login" class="back-button link webrtc-button">
+          <i class="fa fa-chevron-left"></i><span>logout</span>
+        </button>
+      </div>
+      <div class="meeting-controls">
+        <button id="create-meeting" class="webrtc-button">
+          Create Secure Meeting
+        </button>
+        <button id="join-meeting" class="webrtc-button">Join Meeting</button>
+      </div>
+    </div>
+
+    <div id="room-selection-container" class="centered hidden">
+      <div>
+        <button
+          id="back-to-meeting-room"
+          class="back-button link webrtc-button"
+        >
+          <i class="fa fa-chevron-left"></i><span>back</span>
+        </button>
+      </div>
+      <input id="room-input" placeholder="Enter the Room Id" type="text" />
+      <button id="join-button" class="webrtc-button">Join</button>
+    </div>
+
+    <div id="video-chat-container" class="hidden">
+      <div id="videos">
+        <h2 style="position: relative">
+          My Video
+          <input
+            type="button"
+            id="leave-meeting"
+            class="meeting-options"
+            value="Leave Meeting"
+          />
+          <input
+            type="button"
+            id="add-member"
+            class="meeting-options"
+            value="Add Member"
+          />
+          <div id="add-member-popup" class="popup hidden">
+            <button id="close-popup" class="close-popup webrtc-button">
+              <i class="fa fa-times"></i>
+            </button>
+            <div>
+              <input
+                id="member-username"
+                name="member-username"
+                placeholder="Login Id / Email Address"
+              />
+            </div>
+            <div id="add-member-explicit-org-member-section">
+              <div class="use-passcode">
+                <input
+                  type="checkbox"
+                  name="add-member-explicit-org-member"
+                  id="add-member-explicit-org-member"
+                />
+                <label for="add-member-explicit-org-member"
+                  >Set org name &amp; member ID</label
+                >
+              </div>
+              <div id="add-member-explicit-fields" class="hidden">
+                <div>
+                  <input
+                    id="add-member-org-name"
+                    name="add-member-org-name"
+                    type="text"
+                    placeholder="Organization name"
+                    autocomplete="organization"
+                  />
+                </div>
+                <div>
+                  <input
+                    id="add-member-member-id"
+                    name="add-member-member-id"
+                    type="text"
+                    placeholder="Member ID"
+                    autocomplete="username"
+                  />
+                </div>
+              </div>
+            </div>
+            <button id="add-member-button" class="webrtc-button">Add</button>
+          </div>
+        </h2>
+        <div class="my-video-container">
+          <video
+            id="my-video"
+            class="my-video"
+            playsinline
+            autoplay
+            muted
+          ></video>
+          <span id="my-caller-id"></span>
+        </div>
+        <br />
+        <h2>Peers</h2>
+      </div>
+    </div>
+    <div id="instructions" class="instructions hidden">
+      <div class="content">
+        <div class="close-instructions">
+          <button id="close-instructions" class="close-popup webrtc-button">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+        <div class="main">
+          <ul>
+            <li>
+              To be able to create/join secure E2EE video conferencing call,
+              user needs to have a Bayun account.
+            </li>
+            <li>
+              After the secure meeting room is created, the meeting host can add
+              members to the room. The members being added to the room must be
+              registered with Bayun.
+            </li>
+            <li>
+              Meeting host needs to share the meeting room number (shown on the
+              screen) with the members who are added to the room.
+            </li>
+            <li>
+              To join a secure room, member must login and join the room by
+              providing the room number.
+            </li>
+            <li>
+              One can join the room as Guest by providing the room number. If a
+              guest is joining the room which is created by an authenticated
+              Bayun user, the guest will not be able to see the authenticated
+              room member's video and will encounter garbage video as the video
+              is secured with E2EE.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="loadmask-container hidden">
+      <div class="loadmask-spinner"></div>
+    </div>
+
+    <!-- Minimal FAB and Modal -->
+    <div class="fab-container hidden">
+      <button
+        id="fab"
+        class="fab webrtc-button"
+        type="button"
+        title="Open Bayun Dashboard"
+        aria-label="Open Bayun Dashboard"
+      >
+        <span class="fab-content">
+          <!-- <span class="fab-icon" aria-hidden="true">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z"
+              />
+              <path d="M9 4v16" />
+            </svg>
+          </span> -->
+          <span class="fab-label">Bayun Dashboard</span>
+        </span>
+      </button>
+    </div>
+    <div id="fab-modal" class="fab-modal">
+      <div class="fab-modal-content">
+        <div class="fab-modal-sidebar">
+          <button
+            id="fab-modal-close"
+            class="fab-modal-close"
+            type="button"
+            aria-label="Close"
+          >
+            <span class="fab-modal-close-icon" aria-hidden="true">×</span>
+            <span class="fab-modal-close-label">Done</span>
+          </button>
+          <div class="fab-modal-nav" id="bayun-component-nav"></div>
+        </div>
+        <!-- Mobile-only Done/Back (moved with CSS when .mobile-fullapp). Native uses system Back. -->
+        <div class="fab-modal-body">
+          <div id="bayun-admin-wrapper"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-popup" class="settings-overlay hidden">
+      <div class="settings-popup-card">
+        <div class="settings-popup-header">
+          <h3 class="settings-popup-title">Application Settings</h3>
+          <button id="settings-close" class="close-popup webrtc-button">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+        <div class="auth-field settings-inline-field">
+          <label for="settings-app-id">App ID</label>
+          <input
+            id="settings-app-id"
+            type="text"
+            placeholder="App ID"
+            class="auth-input"
+          />
+        </div>
+        <div class="auth-field settings-inline-field">
+          <label for="settings-app-secret">App Secret</label>
+          <input
+            id="settings-app-secret"
+            type="text"
+            placeholder="App Secret"
+            class="auth-input"
+          />
+        </div>
+        <div class="settings-default-row">
+          <button id="settings-reset-defaults" class="settings-reset-btn">
+            <i class="fa fa-refresh"></i> Reset to default
+          </button>
+        </div>
+        <div class="auth-actions">
+          <button id="settings-save" class="webrtc-button auth-primary-btn">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relative, like every path this app requests, so it also works behind a path prefix. -->
+    <script src="socket.io/socket.io.js"></script>
+    <script src="scripts/loadmask.js"></script>
+    <script src="scripts/bayun.js"></script>
+  </body>
+</html>
