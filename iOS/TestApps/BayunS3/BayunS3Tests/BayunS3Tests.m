@@ -14,13 +14,11 @@ static NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 static NSString *const kBayunAppId = @"YOUR_APP_ID";
 static NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 static NSString *const kBayunServerPublicKey =
-    @"-----BEGIN PUBLIC KEY-----,MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE7O04s5i12pq4R0Qza1uN/y1XuMgfidBb,"
-    @"Xe/pNtrdFdPFv7L8rLpRarROvW2yz7M9HuCHL3fOTJY2/0+A00WYhd3oJdvhZTMZ,TIrAf4RN0MPATlS+3lvxfdmdvLwdgMbI,"
-    @"-----END PUBLIC KEY-----,";
+    @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 
-static NSString *const kBayunTestOrgName = @"your-org.example";
-static NSString *const kBayunTestMemberId = @"user2org26jun234";
-static NSString *const kBayunTestPasscode = @"1111";
+static NSString *const kBayunTestOrgName = @"YOUR_ORG_NAME";
+static NSString *const kBayunTestMemberId = @"YOUR_ORG_MEMBER_ID";
+static NSString *const kBayunTestPasscode = @"YOUR_PASSCODE";
 
 static NSString *const kBayunAdminAuthTokenKey = @"BayunAdmin_auth_token";
 

@@ -9,7 +9,12 @@
 #import <XCTest/XCTest.h>
 
 static NSString *BayunS3UITestEnvFilePath(void) {
-    return @"/Users/varun/Documents/Projects/Bayun/Tests/.ios-ui-test-env.json";
+    // Optional local override file. Prefer process env vars in CI.
+    NSString *fromEnv = [NSProcessInfo processInfo].environment[@"BAYUN_IOS_UI_TEST_ENV_FILE"];
+    if (fromEnv.length > 0) {
+        return fromEnv;
+    }
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"BayunTests/.ios-ui-test-env.json"];
 }
 
 static NSString *BayunS3UITestEnvValue(NSString *key) {

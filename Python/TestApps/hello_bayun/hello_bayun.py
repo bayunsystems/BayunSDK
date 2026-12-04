@@ -49,7 +49,7 @@ DEFAULT_APP_ID = "YOUR_APP_ID"
 DEFAULT_APP_SECRET = "YOUR_APP_SECRET"
 DEFAULT_SERVER_PUBLIC_KEY = (
     "-----BEGIN PUBLIC KEY-----,"
-    "MCowBQYDK2VwAyEA1m3Gi9QnYm5HSof6tzu21fI82ZvSeGjlEUXhZKIAVSs=,"
+    "YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,"
     "-----END PUBLIC KEY-----,"
 )
 
@@ -86,19 +86,19 @@ def _load_config() -> dict[str, str]:
 
 
 try:
-from bayun import (  # noqa: E402
-    Bayun,
-    BayunAuthError,
-    BayunAuthResponseCode,
-    BayunConfig,
+    from bayun import (  # noqa: E402
+        Bayun,
+        BayunAuthError,
+        BayunAuthResponseCode,
+        BayunConfig,
         BayunCore,
-    BayunEncryptionPolicy,
-    BayunException,
-    BayunKeyGenerationPolicy,
+        BayunEncryptionPolicy,
+        BayunException,
+        BayunKeyGenerationPolicy,
         GroupParticipant,
-    GroupType,
-    SecurityQuestionAnswer,
-)
+        GroupType,
+        SecurityQuestionAnswer,
+    )
     from bayun.session import Session  # noqa: E402
 except ModuleNotFoundError as exc:
     if getattr(exc, "name", "") != "bayun" and "bayun" not in str(exc):
@@ -261,7 +261,7 @@ def cmd_initialize(state: AppState) -> None:
 
     Bayun.reset_instance()
     state.sdk = Bayun.initialize(
-        BayunConfig(
+        config=BayunConfig(
             base_url=base_url,
             app_id=app_id,
             app_secret=app_secret,
@@ -288,8 +288,8 @@ def cmd_set_session(state: AppState) -> None:
 def cmd_register_agentic(state: AppState) -> None:
     sdk = require_init(state)
     session = sdk.register(
-        prompt("orgName"),
-        prompt("orgMemberId"),
+        org_name=prompt("orgName"),
+        org_member_id=prompt("orgMemberId"),
         passcode=prompt("passcode"),
     )
     print_session(session)
@@ -305,8 +305,8 @@ def cmd_register_user(state: AppState) -> None:
     passphrase = prompt("passphrase (optional)", "")
     try:
         session = sdk.register(
-            org,
-            member,
+            org_name=org,
+            org_member_id=member,
             email=email,
             is_org_owned_email=prompt_yes_no("isOrgOwnedEmail", True),
             questions_answers=answers,
@@ -326,8 +326,8 @@ def cmd_register_user(state: AppState) -> None:
                     for i, q in enumerate(questions, start=1)
                 ]
             session = sdk.register(
-                org,
-                member,
+                org_name=org,
+                org_member_id=member,
                 email=email,
                 is_org_owned_email=True,
                 questions_answers=answers,
@@ -339,9 +339,9 @@ def cmd_register_user(state: AppState) -> None:
         else:
             raise
     if session.response_code == BayunAuthResponseCode.VerifyPassphrase and passphrase:
-        session = sdk.validate_passphrase(session, passphrase)
+        session = sdk.validate_passphrase(session=session, passphrase=passphrase)
     elif session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
-        session = sdk.validate_security_questions(session, answers)
+        session = sdk.validate_security_questions(session=session, answers=answers)
     print_session(session)
     state.session = session
 
@@ -349,9 +349,9 @@ def cmd_register_user(state: AppState) -> None:
 def cmd_login_agentic(state: AppState) -> None:
     sdk = require_init(state)
     session = sdk.login(
-        prompt("orgName"),
-        prompt("orgMemberId"),
-        prompt("passcode"),
+        org_name=prompt("orgName"),
+        org_member_id=prompt("orgMemberId"),
+        passcode=prompt("passcode"),
         auto_create=prompt_yes_no("autoCreateMember", False),
         passphrase=prompt("passphrase if prompted later (optional)", "") or None,
     )
@@ -362,8 +362,8 @@ def cmd_login_agentic(state: AppState) -> None:
 def cmd_login_user(state: AppState) -> None:
     sdk = require_init(state)
     session = sdk.sign_in(
-        prompt("orgName"),
-        prompt("orgMemberId"),
+        org_name=prompt("orgName"),
+        org_member_id=prompt("orgMemberId"),
         passphrase=prompt("passphrase if needed (optional)", "") or None,
     )
     print_session(session)
@@ -373,7 +373,7 @@ def cmd_login_user(state: AppState) -> None:
 def cmd_validate_passphrase(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
-    session = sdk.validate_passphrase(session, prompt("passphrase"))
+    session = sdk.validate_passphrase(session=session, passphrase=prompt("passphrase"))
     print_session(session)
     state.session = session
 
@@ -382,7 +382,8 @@ def cmd_validate_security_questions(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
     session = sdk.validate_security_questions(
-        session, prompt_security_answers(prompt_int("number of answers", 5))
+        session=session,
+        answers=prompt_security_answers(prompt_int("number of answers", 5)),
     )
     print_session(session)
     state.session = session
@@ -394,15 +395,22 @@ def cmd_authorize_member(state: AppState) -> None:
     member = prompt("orgMemberId")
     pk = prompt("memberPublicKey (empty=fetch unauthorized)", "")
     if not pk:
-        pk = sdk.unauthorized_member_public_key(org, member)
+        pk = sdk.unauthorized_member_public_key(
+            org_name=org, org_member_id=member
+        )
         print(f"fetched unauthorized key len={len(pk)}")
-    code = sdk.authorize_member(pk, org, member)
+    code = sdk.authorize_member(
+        member_public_key=pk, org_name=org, org_member_id=member
+    )
     print(f"authorizeMember code={code}")
 
 
 def cmd_change_passcode(state: AppState) -> None:
     session = require_session(state)
-    resp = session.change_password(prompt("currentPasscode"), prompt("newPasscode"))
+    resp = session.change_password(
+        current_password=prompt("currentPasscode"),
+        new_password=prompt("newPasscode"),
+    )
     print(f"changePassword ok={resp is not None}")
 
 
@@ -423,14 +431,14 @@ def cmd_lock_unlock_text(state: AppState) -> None:
     if policy == BayunEncryptionPolicy.Group:
         group_id = prompt("groupId", state.last_group_id)
     locked = session.lock_text(
-        text,
+        plain_text=text,
         encryption_policy=policy,
         key_generation_policy=key_pol,
         group_id=group_id,
     )
     print(f"lockedText=\n{locked}")
     if prompt_yes_no("Unlock now?", True):
-        print(f"plain=\n{session.unlock_text(locked)}")
+        print(f"plain=\n{session.unlock_text(locked_text=locked)}")
 
 
 def cmd_lock_unlock_data(state: AppState) -> None:
@@ -443,14 +451,14 @@ def cmd_lock_unlock_data(state: AppState) -> None:
     if policy == BayunEncryptionPolicy.Group:
         group_id = prompt("groupId", state.last_group_id)
     locked = session.lock_data(
-        data,
+        data=data,
         encryption_policy=policy,
         key_generation_policy=key_pol,
         group_id=group_id,
     )
     print(f"lockedDataLen={getattr(locked, 'length', len(getattr(locked, 'data', b'')))}")
     if prompt_yes_no("Unlock now?", True):
-        unlocked = session.unlock_data(locked.data)
+        unlocked = session.unlock_data(locked_data=locked.data)
         print(f"plain=\n{unlocked.data.decode('utf-8', errors='replace')}")
 
 
@@ -466,14 +474,14 @@ def cmd_lock_unlock_file(state: AppState) -> None:
     if policy == BayunEncryptionPolicy.Group:
         group_id = prompt("groupId", state.last_group_id)
     locked_path = session.lock_file(
-        str(path),
+        file_path=str(path),
         encryption_policy=policy,
         key_generation_policy=key_pol,
         group_id=group_id,
     )
     print(f"lockedPath={locked_path}")
     if prompt_yes_no("Unlock now?", True):
-        unlocked = session.unlock_file(locked_path)
+        unlocked = session.unlock_file(file_path=locked_path)
         print(f"unlockedPath={unlocked}")
         print(Path(unlocked).read_text(encoding="utf-8"))
 
@@ -485,7 +493,11 @@ def cmd_get_locking_key(state: AppState) -> None:
     group_id = ""
     if policy == BayunEncryptionPolicy.Group:
         group_id = prompt("groupId", state.last_group_id)
-    keys = session.get_locking_key(policy, key_pol, group_id)
+    keys = session.get_locking_key(
+        encryption_policy=policy,
+        key_generation_policy=key_pol,
+        group_id=group_id,
+    )
     print(f"key len={len(getattr(keys, 'key', '') or '')}")
 
 
@@ -493,7 +505,7 @@ def cmd_create_group(state: AppState) -> None:
     session = require_session(state)
     name = prompt("groupName", "hello-bayun-group")
     gtype = GroupType.Public if prompt_yes_no("Public group?", False) else GroupType.Private
-    created = session.create_group(name, gtype)
+    created = session.create_group(group_name=name, group_type=gtype)
     gid = created.get_group_id() if hasattr(created, "get_group_id") else ""
     state.last_group_id = gid or state.last_group_id
     print(f"groupId={gid}")
@@ -514,7 +526,7 @@ def cmd_my_groups(state: AppState) -> None:
 def cmd_unjoined_public(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
-    resp = sdk.unjoined_public_groups(session)
+    resp = sdk.unjoined_public_groups(session=session)
     groups = list(resp.get_groups()) if hasattr(resp, "get_groups") else []
     print(f"count={len(groups)}")
     for g in groups:
@@ -524,7 +536,7 @@ def cmd_unjoined_public(state: AppState) -> None:
 def cmd_group_by_id(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
-    details = session.group_by_id(gid)
+    details = session.group_by_id(group_id=gid)
     print(f"groupId={details.get_group_id() if hasattr(details, 'get_group_id') else gid}")
 
 
@@ -532,10 +544,10 @@ def cmd_join_public(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
     resp = sdk.join_public_group(
-        session,
-        prompt("groupId", state.last_group_id),
-        prompt("creatorOrgName"),
-        prompt("creatorOrgMemberId"),
+        session=session,
+        group_id=prompt("groupId", state.last_group_id),
+        creator_org_name=prompt("creatorOrgName"),
+        creator_org_member_id=prompt("creatorOrgMemberId"),
     )
     print(f"joinPublicGroup ok={resp is not None}")
 
@@ -549,7 +561,12 @@ def cmd_add_participant(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
     p = _prompt_participant()
-    resp = sdk.add_group_participant(session, gid, p.org_member_id, p.org_name)
+    resp = sdk.add_group_participant(
+        session=session,
+        group_id=gid,
+        org_member_id=p.org_member_id,
+        org_name=p.org_name,
+    )
     print(f"addParticipant ok={resp is not None}")
 
 
@@ -559,7 +576,7 @@ def cmd_add_participants(state: AppState) -> None:
     gid = prompt("groupId", state.last_group_id)
     n = prompt_int("how many participants", 1)
     parts = [_prompt_participant() for _ in range(max(n, 1))]
-    resp = sdk.add_group_participants(session, gid, parts)
+    resp = sdk.add_group_participants(session=session, group_id=gid, participants=parts)
     print(f"addParticipants ok={resp is not None}")
 
 
@@ -568,7 +585,12 @@ def cmd_remove_participant(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
     p = _prompt_participant()
-    resp = sdk.remove_group_participant(session, gid, p.org_member_id, p.org_name)
+    resp = sdk.remove_group_participant(
+        session=session,
+        group_id=gid,
+        org_member_id=p.org_member_id,
+        org_name=p.org_name,
+    )
     print(f"removeParticipant ok={resp is not None}")
 
 
@@ -593,14 +615,14 @@ def cmd_remove_except_list(state: AppState) -> None:
 def cmd_leave_group(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
-    resp = session.leave_group(gid)
+    resp = session.leave_group(group_id=gid)
     print(f"leaveGroup ok={resp is not None}")
 
 
 def cmd_delete_group(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
-    resp = session.delete_group(gid)
+    resp = session.delete_group(group_id=gid)
     print(f"deleteGroup ok={resp is not None}")
     if gid == state.last_group_id:
         state.last_group_id = ""
@@ -631,17 +653,17 @@ def cmd_restore_tokens(state: AppState) -> None:
 def cmd_email_otp(state: AppState) -> None:
     sdk = require_init(state)
     email = prompt("email (append #skip on test LMS to bypass OTP)")
-    skipped = sdk.send_email_verification_otp(email)
+    skipped = sdk.send_email_verification_otp(email=email)
     print(f"send_email_verification_otp skipped={skipped}")
     if not skipped and prompt_yes_no("Verify OTP now?", True):
-        sdk.verify_email_otp(email, prompt("otp"))
+        sdk.verify_email_otp(email=email, otp=prompt("otp"))
         print("verify_email_otp ok")
 
 
 def cmd_get_lockbox(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
-    ok = sdk.get_employee_lockbox(session)
+    ok = sdk.get_employee_lockbox(session=session)
     print(f"getEmployeeLockbox ok={ok}")
 
 
@@ -675,15 +697,15 @@ def cmd_auto_smoke(state: AppState) -> None:
     passphrase = "HelloBayunPass1!"
     answers = _auto_security_answers()
 
-    skipped = sdk.send_email_verification_otp(f"{email}#skip")
+    skipped = sdk.send_email_verification_otp(email=f"{email}#skip")
     print(f"OTP #skip skipped={skipped}")
     if not skipped:
         raise BayunException("OTP #skip returned skipped=False")
 
     try:
         session = sdk.register(
-            org,
-            member_id,
+            org_name=org,
+            org_member_id=member_id,
             email=email,
             is_org_owned_email=True,
             questions_answers=answers,
@@ -704,8 +726,8 @@ def cmd_auto_smoke(state: AppState) -> None:
                     for i, q in enumerate(questions, start=1)
                 ]
             session = sdk.register(
-                org,
-                member_id,
+                org_name=org,
+                org_member_id=member_id,
                 email=email,
                 is_org_owned_email=True,
                 questions_answers=answers,
@@ -716,9 +738,9 @@ def cmd_auto_smoke(state: AppState) -> None:
             )
 
     if session.response_code == BayunAuthResponseCode.VerifyPassphrase:
-        session = sdk.validate_passphrase(session, passphrase)
+        session = sdk.validate_passphrase(session=session, passphrase=passphrase)
     elif session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
-        session = sdk.validate_security_questions(session, answers)
+        session = sdk.validate_security_questions(session=session, answers=answers)
     if session.response_code != BayunAuthResponseCode.Success:
         raise BayunException(f"register finished with code {session.response_code}")
 
@@ -727,18 +749,20 @@ def cmd_auto_smoke(state: AppState) -> None:
 
     plain = "hello-from-bayun"
     locked = session.lock_text(
-        plain,
+        plain_text=plain,
         encryption_policy=BayunEncryptionPolicy.ORG,
         key_generation_policy=BayunKeyGenerationPolicy.Default,
     )
-    assert session.unlock_text(locked) == plain
+    assert session.unlock_text(locked_text=locked) == plain
     print("OK lock_text / unlock_text (ORG)")
 
-    created = session.create_group("hello-bayun-group", GroupType.Private)
+    created = session.create_group(
+        group_name="hello-bayun-group", group_type=GroupType.Private
+    )
     gid = created.get_group_id()
     state.last_group_id = gid
     print(f"OK create_group {gid[:12]}…")
-    session.delete_group(gid)
+    session.delete_group(group_id=gid)
     print("OK delete_group")
     print(f"Smoke user: org={org} member={member_id} passphrase={passphrase}")
 
@@ -815,7 +839,7 @@ def run_smoke(state: AppState) -> int:
         return 1
     Bayun.reset_instance()
     state.sdk = Bayun.initialize(
-            BayunConfig(
+        config=BayunConfig(
             base_url=cfg["BASE_URL"],
             app_id=cfg["APP_ID"],
             app_secret=cfg["APP_SECRET"],

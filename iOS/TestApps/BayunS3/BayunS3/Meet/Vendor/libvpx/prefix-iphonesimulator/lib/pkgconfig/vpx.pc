@@ -1,5 +1,5 @@
 # pkg-config file from libvpx v1.17.0
-prefix=/Users/varun/Documents/Projects/Bayun/bayuns3/BayunS3/Meet/Vendor/libvpx/prefix-iphonesimulator
+prefix=/PATH/TO/BayunS3/Meet/Vendor/libvpx/prefix-iphonesimulator
 exec_prefix=${prefix}
 libdir=${prefix}/lib
 includedir=${prefix}/include

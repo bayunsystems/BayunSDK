@@ -3,8 +3,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CPP_DIR="${BAYUN_CPP_DIR:-/Users/varun/Documents/Projects/CPP/bitbucket/bayuncpp/BayunCPP}"
-SDK_APP_DIR="${BAYUN_SDK_APP_DIR:-/Users/varun/Documents/Projects/Android/BayunSDKApp}"
+CPP_DIR="${BAYUN_CPP_DIR:?Set BAYUN_CPP_DIR to your BayunCPP checkout}"
+SDK_APP_DIR="${BAYUN_SDK_APP_DIR:?Set BAYUN_SDK_APP_DIR to your BayunSDKApp checkout}"
 
 echo "== BayunCPP Android =="
 (cd "$CPP_DIR" && ./build.sh android)

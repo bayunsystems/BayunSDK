@@ -61,7 +61,7 @@ def main() -> int:
 
     Bayun.reset_instance()
     sdk = Bayun.initialize(
-        BayunConfig(
+        config=BayunConfig(
             base_url=cfg["BASE_URL"],
             app_id=cfg["APP_ID"],
             app_secret=cfg["APP_SECRET"],
@@ -81,13 +81,13 @@ def main() -> int:
 
     try:
         session = sdk.login(
-            cfg["ORG_NAME"],
-            cfg["ORG_MEMBER_ID"],
-            cfg["PASSCODE"],
+            org_name=cfg["ORG_NAME"],
+            org_member_id=cfg["ORG_MEMBER_ID"],
+            passcode=cfg["PASSCODE"],
             passphrase=cfg["PASSPHRASE"] or None,
         )
-        locked = session.lock_text("quickstart-hello")
-        plain = session.unlock_text(locked)
+        locked = session.lock_text(plain_text="quickstart-hello")
+        plain = session.unlock_text(locked_text=locked)
         assert plain == "quickstart-hello"
         print("OK login + lock/unlock — session", session.session_id[:8] + "…")
         session.logout()

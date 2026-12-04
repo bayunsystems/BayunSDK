@@ -10,7 +10,7 @@
 If you don't have a keystore yet, create one:
 
 ```bash
-cd /Users/varun/Desktop/BayunSDK/Android/TestApps/BayunS3
+cd Android/TestApps/BayunS3
 mkdir -p app/keystore
 keytool -genkey -v -keystore app/keystore/bayuns3-release.jks \
     -keyalg RSA -keysize 2048 -validity 10000 \
@@ -52,7 +52,7 @@ Edit `app/build.gradle`:
 ## Step 4: Build Release Bundle (AAB) - Recommended for Google Play
 
 ```bash
-cd /Users/varun/Desktop/BayunSDK/Android/TestApps/BayunS3
+cd Android/TestApps/BayunS3
 ./gradlew bundleRelease
 ```
 

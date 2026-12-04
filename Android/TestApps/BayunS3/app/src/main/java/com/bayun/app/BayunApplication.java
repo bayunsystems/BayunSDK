@@ -391,6 +391,8 @@ public class BayunApplication extends Application {
         android.util.Log.i("BayunApplication",
                 "Initializing BayunSDK with appId=" + resolvedAppId
                         + " appSecretLen=" + (resolvedAppSecret != null ? resolvedAppSecret.length() : 0));
+        // Wall time for website "SDK load" claims: call start → native ready (excludes login).
+        final long initStartNs = System.nanoTime();
         BayunSDK.initialize(
                 appContext,
                 appContext.getResources().getString(R.string.base_url),
@@ -402,8 +404,13 @@ public class BayunApplication extends Application {
                 new CompletionHandler() {
                     @Override
                     public void onSuccess(long nativePtr) {
+                        double initMs = (System.nanoTime() - initStartNs) / 1_000_000.0;
+                        android.util.Log.i("BayunSDKLatency",
+                                String.format(java.util.Locale.US,
+                                        "initialize_ms=%.2f (local getInstance; excludes auth)", initMs));
                         android.util.Log.i("BayunApplication",
-                                "BayunSDK initialized successfully appId=" + resolvedAppId);
+                                "BayunSDK initialized successfully appId=" + resolvedAppId
+                                        + " initialize_ms=" + String.format(java.util.Locale.US, "%.2f", initMs));
                         // Session/token restore runs later via runKeepMeSignedInGateThen (needs Activity for BiometricPrompt).
                         if (applicationHandler != null) {
                             applicationHandler.post(BayunApplication::flushPendingAfterSdkInit);
@@ -414,6 +421,10 @@ public class BayunApplication extends Application {
 
                     @Override
                     public void onFailure(String error) {
+                        double initMs = (System.nanoTime() - initStartNs) / 1_000_000.0;
+                        android.util.Log.e("BayunSDKLatency",
+                                String.format(java.util.Locale.US,
+                                        "initialize_failed_ms=%.2f error=%s", initMs, error));
                         android.util.Log.e("BayunApplication", "BayunSDK initialization failed: " + error);
                         if (applicationHandler != null) {
                             applicationHandler.post(BayunApplication::flushPendingAfterSdkInit);

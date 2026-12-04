@@ -90,13 +90,17 @@
     [SecureAuthentication sharedInstance].appId = resolvedAppId;
     [SecureAuthentication sharedInstance].appSecret = resolvedAppSecret;
   
-    // Initialize new Bayun SDK (honors pre-login App Id / Secret overrides)
+    // Initialize new Bayun SDK (honors pre-login App Id / Secret overrides).
+    // Wall time for website "SDK load" claims: call start → completion (local; excludes login).
+    CFAbsoluteTime bayunInitStart = CFAbsoluteTimeGetCurrent();
     [BayunSDK initializeWithAppId:resolvedAppId
                          appSecret:resolvedAppSecret
                            baseURL:kBayunBaseURL
               bayunServerPublicKey:kBayunServerKey
                         completion:^(BayunSDK *sdk) {
-        NSLog(@"Bayun SDK initialized successfully");
+        double initializeMs = (CFAbsoluteTimeGetCurrent() - bayunInitStart) * 1000.0;
+        NSLog(@"[BayunSDKLatency] initialize_ms=%.2f (local getInstance; excludes auth)", initializeMs);
+        NSLog(@"Bayun SDK initialized successfully initialize_ms=%.2f", initializeMs);
         
         // Restore sessionId if user is already logged in (both flags required — avoids stale "logged in" after logout if one key was missed).
         BOOL markedLoggedIn = [[NSUserDefaults standardUserDefaults] boolForKey:kIsUserLoggedIn];

@@ -7,6 +7,7 @@ export const bayunConfig = {
   bayunAppId: "YOUR_APP_ID",
   bayunAppSecret: "YOUR_APP_SECRET",
   baseURL: "http://localhost:8080/",
-  bayunServerPublicKey: "-----BEGIN PUBLIC KEY-----,MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEqUlRmHPk1jYqD8fmcRpUc+DgSe9+iZLm,lXi0zgBQBkX1GkvD7V/uvu8H3OACy9lKmV2InPDF1ZSKhm0sZumhiDbv3Hld38dA,8hI2LbWrp1wnTzBshnXu1Cr0x3kXtuzV,-----END PUBLIC KEY-----,",
+  bayunServerPublicKey:
+    "-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,",
   enableFaceRecognition: false,
 };
