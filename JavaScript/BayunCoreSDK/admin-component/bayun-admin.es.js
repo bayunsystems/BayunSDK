@@ -7764,14 +7764,22 @@ const Na = async (a, t, r, s = !1) => {
       a,
       P.ORG_SIGNING_PRIVATE_KEY
     )
-  ]), g = await Oe.getAdminPrivateKey(a), w = await Re(a), y = await St(a), p = await ye(a), A = await we(a);
+  ]);
+  if (!u || !m)
+    return {
+      successes: [],
+      errors: [
+        {
+          errorMessage: m ? "Org key is missing from this session." : "Org private key is missing from this session."
+        }
+      ]
+    };
+  const g = await Oe.getAdminPrivateKey(a), w = await Re(a), y = await St(a), p = await ye(a), A = await we(a);
   for (const h of t)
     try {
-      if (!await (r == null ? void 0 : r.retrieveAndverifyLastSignature(
-        a,
-        h.id,
-        { tag: r.signingPublicKeyTags.BAYUN_SERVER_PUBLIC_KEY_TAG }
-      ))) {
+      if (!await (r == null ? void 0 : r.retrieveAndverifyLastSignature(a, h.id, {
+        tag: r.signingPublicKeyTags.BAYUN_SERVER_PUBLIC_KEY_TAG
+      }))) {
         n.push({
           memberId: h.id,
           // Use signed member.id as-is
@@ -7814,7 +7822,9 @@ const Na = async (a, t, r, s = !1) => {
         );
       let I = h.memberTrustedAdminPublicKey;
       if (h.memberStatus === ge.CANCELLED) {
-        const ae = h.memberSigningPublicKey ? r.getMessageFromSignatureString(h.memberSigningPublicKey) : null;
+        const ae = h.memberSigningPublicKey ? r.getMessageFromSignatureString(
+          h.memberSigningPublicKey
+        ) : null;
         if (!ae)
           throw new Error("Member signing public key is required");
         if (await r.verifyMessageForPublicKeyTag(
@@ -7828,9 +7838,7 @@ const Na = async (a, t, r, s = !1) => {
             r.signingPublicKeyTags.ADMIN_SIGNING_PUBLIC_KEY_TAG
           );
         else
-          throw new Error(
-            "Admin public key verification failed"
-          );
+          throw new Error("Admin public key verification failed");
       }
       const W = await r.context.getAdminPublicKeyContext(a), z = await r.signData(
         j,
@@ -7839,9 +7847,7 @@ const Na = async (a, t, r, s = !1) => {
         p
       );
       if (!z)
-        throw new Error(
-          "Member trusted admin public key verification failed"
-        );
+        throw new Error("Member trusted admin public key verification failed");
       const U = await r.appendSignatureAndMetadata(
         I,
         z,
@@ -7849,9 +7855,7 @@ const Na = async (a, t, r, s = !1) => {
         W
       );
       if (!U)
-        throw new Error(
-          "Member trusted admin public key verification failed"
-        );
+        throw new Error("Member trusted admin public key verification failed");
       I = U;
       const X = h.orgMemberId, J = await (r == null ? void 0 : r.encryptAsymmetric(
         u,

@@ -20,7 +20,8 @@ enum class BayunAuthResponseCode: uint32_t {
   Success = 1, /**Authentication is successful*/
   VerifySecurityQuestions, /**Two Factor Authentication is enabled, need to verify security questions to complete the authentication process. */
   VerifyPassphrase, /**Two Factor Authentication is enabled, need to verify passphrase to complete the authentication process. */
-  EmployeeAuthorizationPending, /**Employee authorization is pending*/
+  /** Historical name. Means member not approved yet and/or authorizeMember is required — not the Authorization app-key role. */
+  EmployeeAuthorizationPending,
   EnableTwoFA /**Set either security questions or passphrase*/
 };
 

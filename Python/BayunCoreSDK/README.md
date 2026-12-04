@@ -25,7 +25,7 @@ Or pick the wheel for your platform manually from `wheels/`.
 from bayun import Bayun, BayunConfig, BayunException
 
 sdk = Bayun.initialize(
-    BayunConfig(
+    config=BayunConfig(
         base_url="https://your-lms-host/",
         app_id="YOUR_APP_ID",
         app_secret="YOUR_APP_SECRET",
@@ -33,9 +33,9 @@ sdk = Bayun.initialize(
     )
 )
 
-session = sdk.login("org", "memberId", "passcode")  # passphrase=… if needed
-locked = session.lock_text("hello")
-assert session.unlock_text(locked) == "hello"
+session = sdk.sign_in(org_name="org", org_member_id="memberId", passcode="passcode")  # passphrase=… if needed
+locked = session.lock_text(plain_text="hello")
+assert session.unlock_text(locked_text=locked) == "hello"
 session.logout()
 ```
 
