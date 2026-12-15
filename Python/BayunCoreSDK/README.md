@@ -43,8 +43,8 @@ Interactive API console (same idea as C++ sdk-console)::
 
 ```bash
 python examples/hello_bayun.py
-# 1=Initialize, 3/5=register/login agentic, 12=lock text, 33=auto-smoke, 99=quit
-# Non-interactive: python examples/hello_bayun.py --smoke
+# 1=Initialize, 4=register (email OTP), 12=lock text, 99=quit
+# Non-interactive: python examples/hello_bayun.py --smoke  (needs ORG_*/PASSCODE in config)
 ```
 
 ## Building wheels (developers)

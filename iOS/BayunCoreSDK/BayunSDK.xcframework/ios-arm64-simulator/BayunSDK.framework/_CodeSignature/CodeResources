@@ -8,6 +8,14 @@
 		<data>
 		dWladRoJRZznSKOJUFgbQk99Xds=
 		</data>
+		<key>BayunAdmin/assets/index.BpKTuQaX.js</key>
+		<data>
+		bHIRM/LxQU89vzqNFWMpg/rUBtk=
+		</data>
+		<key>BayunAdmin/assets/index.BpKTuQaX.js.map</key>
+		<data>
+		u6bj8dERDiHsenXwVFA9Q6rWrXI=
+		</data>
 		<key>BayunAdmin/assets/index.DxD3TeAB.js</key>
 		<data>
 		WNuX6kU4MJ0Wd0hgQJcpSQlrD2k=
@@ -18,7 +26,7 @@
 		</data>
 		<key>BayunAdmin/index.html</key>
 		<data>
-		xEmzAIVD8Jjwib0mVOr06XA5K0M=
+		uUqDjhx0dIFLmc0H9Gqy6gKbE38=
 		</data>
 		<key>Headers/BayunAdminViewController.h</key>
 		<data>
@@ -38,7 +46,7 @@
 		</data>
 		<key>Headers/BayunSDK.h</key>
 		<data>
-		fMMTnMUVy/wM37Xsz7PALWFeriE=
+		+/d9QO2QmxHwJnLzUUWekNblDik=
 		</data>
 		<key>Headers/BayunSdkPrefs.h</key>
 		<data>
@@ -54,11 +62,11 @@
 		</data>
 		<key>Headers/SecurityQuestionAnswerWrapper.h</key>
 		<data>
-		egYLAGuBpr7Z3n8GRYbkn36dpe0=
+		FQTuyP3bZRaoFTm80X7xdlGu/uQ=
 		</data>
 		<key>Info.plist</key>
 		<data>
-		aBOju5K41Ekw4wDu2IJRaF8pNjY=
+		droPhUTLiIdcwh5ESob66Ig+VyE=
 		</data>
 		<key>Modules/BayunSDK.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo</key>
 		<data>
@@ -102,6 +110,20 @@
 			rdYdJNJiMSkAvboghhl6S/vRpao78jxv4GRT2py3w4Y=
 			</data>
 		</dict>
+		<key>BayunAdmin/assets/index.BpKTuQaX.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			EDmo/X7tfYkfC4bbezlzvHJL+77X6Roi6+RrdCx5dE4=
+			</data>
+		</dict>
+		<key>BayunAdmin/assets/index.BpKTuQaX.js.map</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			rsXY8wwkQ7ssdipgDjDXf8s0M/TqzZMIbUEqXdSOG3c=
+			</data>
+		</dict>
 		<key>BayunAdmin/assets/index.DxD3TeAB.js</key>
 		<dict>
 			<key>hash2</key>
@@ -120,7 +142,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			7JPVw5SXzu2E3I1xVsWc8iwT5kaWKNV6uQQ4Qfh6xUA=
+			mB/T50D40szGRbBtD2MFvqpI+JbbSv9cON9e9inhYK8=
 			</data>
 		</dict>
 		<key>Headers/BayunAdminViewController.h</key>
@@ -155,7 +177,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			mHuUo5rel5VkHblqG7pzK3ErICZfLGWq33EbCoVvQgA=
+			OD3JqoP5Ek+zUpexzWJkpCB5HwwYK8TthAtoYnZfD64=
 			</data>
 		</dict>
 		<key>Headers/BayunSdkPrefs.h</key>
@@ -183,7 +205,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			jzoNcumveRCJjL/PuN6lq2yc5/6SZEqL3hBzV1zyBYQ=
+			7lFsWv7xmvN+1A00gJIyTq9WSCcdsWhpOwBfS01pRuA=
 			</data>
 		</dict>
 		<key>Modules/BayunSDK.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo</key>

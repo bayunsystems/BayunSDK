@@ -104,7 +104,7 @@ typedef NS_ENUM(NSInteger, BayunKeyGenerationPolicy) {
 
 /**
  * JS `app.register` without passcode + email OTP gate (`verifyEmail` in JS).
- * @param verificationRequired When YES, send OTP before register (default OTP UI). Append #skip to email to skip (LMS 204).
+ * @param verificationRequired When YES, send OTP before register (default OTP UI).
  */
 - (void)registerWithSessionId:(NSString *_Nonnull)sessionId
                       orgName:(NSString *_Nonnull)orgName
@@ -380,10 +380,39 @@ keyGenerationPolicy:(BayunKeyGenerationPolicy)keyGenerationPolicy
          success:(void (^_Nullable)(NSData *_Nonnull lockedData))success
          failure:(void (^_Nullable)(BayunError error))failure;
 
+/** JS ``lockFileText`` (same framing as ``lockData``). */
+- (void)lockFileText:(NSData *_Nonnull)plainData
+             success:(void (^_Nullable)(NSData *_Nonnull lockedData))success
+             failure:(void (^_Nullable)(BayunError error))failure;
+
+- (void)lockFileText:(NSData *_Nonnull)plainData
+   encryptionPolicy:(BayunEncryptionPolicy)policy
+keyGenerationPolicy:(BayunKeyGenerationPolicy)keyGenerationPolicy
+             groupId:(NSString *_Nullable)groupId
+             success:(void (^_Nullable)(NSData *_Nonnull lockedData))success
+             failure:(void (^_Nullable)(BayunError error))failure;
+
+/** JS ``unlockFileText``. */
+- (void)unlockFileText:(NSData *_Nonnull)lockedData
+               success:(void (^_Nullable)(NSData *_Nonnull unlockedData))success
+               failure:(void (^_Nullable)(BayunError error))failure;
+
+/** JS ``changePasscode``. */
+- (void)changePasscode:(NSString *_Nonnull)currentPasscode
+           newPasscode:(NSString *_Nonnull)newPasscode
+               success:(void (^_Nullable)(void))success
+               failure:(void (^_Nullable)(BayunError error))failure;
+
 /**
  * Logs out user and clears all session data.
  */
 - (void)logout;
+
+/** JS ``logoutAll`` — ends every LMS session for this app, then clears local session. */
+- (void)logoutAll;
+
+/** JS ``hasStoredSession`` — local member details present for the active session. */
+- (BOOL)hasStoredSession;
 
 /**
  * Full logout for host apps: server logout, native session clear, LMS HTTP cookies, and Admin bootstrap prefs.

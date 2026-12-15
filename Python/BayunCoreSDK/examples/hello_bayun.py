@@ -7,7 +7,8 @@ the Python repo with a built BayunCPP staging).
 
 Credentials (first match wins):
   1) Environment: BAYUN_BASE_URL, BAYUN_APP_ID, BAYUN_APP_SECRET,
-     BAYUN_SERVER_PUBLIC_KEY, BAYUN_TEMP
+     BAYUN_SERVER_PUBLIC_KEY, BAYUN_TEMP, and optionally BAYUN_ORG_NAME /
+     BAYUN_ORG_MEMBER_ID / BAYUN_PASSCODE / BAYUN_PASSPHRASE
   2) tests/config_local.py (optional copy of tests/config_example.py)
   3) YOUR_LMS test defaults below (for local smoke only)
 
@@ -15,9 +16,11 @@ Run interactive menu::
 
   python examples/hello_bayun.py
 
-Non-interactive smoke (auto-register + crypto/groups)::
+Non-interactive smoke (login with config user + lock/unlock)::
 
   python examples/hello_bayun.py --smoke
+
+Requires ORG_NAME / ORG_MEMBER_ID / PASSCODE in config_local.py (or env).
 """
 
 from __future__ import annotations
@@ -48,9 +51,7 @@ DEFAULT_BASE_URL = "https://YOUR_LMS_HOST/"
 DEFAULT_APP_ID = "YOUR_APP_ID"
 DEFAULT_APP_SECRET = "YOUR_APP_SECRET"
 DEFAULT_SERVER_PUBLIC_KEY = (
-    "-----BEGIN PUBLIC KEY-----,"
-    "YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,"
-    "-----END PUBLIC KEY-----,"
+    "-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,"
 )
 
 
@@ -67,11 +68,16 @@ def _load_config() -> dict[str, str]:
             "BAYUN_SERVER_PUBLIC_KEY", DEFAULT_SERVER_PUBLIC_KEY
         ),
         "BAYUN_TEMP": _env("BAYUN_TEMP", ""),
+        # Optional — used by share-package ``--smoke`` (login existing user).
+        "ORG_NAME": _env("BAYUN_ORG_NAME", ""),
+        "ORG_MEMBER_ID": _env("BAYUN_ORG_MEMBER_ID", ""),
+        "PASSCODE": _env("BAYUN_PASSCODE", ""),
+        "PASSPHRASE": _env("BAYUN_PASSPHRASE", ""),
     }
     try:
         import config_local as local  # type: ignore
 
-        for key in cfg:
+        for key in list(cfg.keys()):
             val = getattr(local, key, None)
             if val:
                 cfg[key] = str(val)
@@ -93,11 +99,13 @@ try:
         BayunConfig,
         BayunCore,
         BayunEncryptionPolicy,
+        BayunError,
         BayunException,
         BayunKeyGenerationPolicy,
         GroupParticipant,
         GroupType,
         SecurityQuestionAnswer,
+        user_facing_message,
     )
     from bayun.session import Session  # noqa: E402
 except ModuleNotFoundError as exc:
@@ -124,7 +132,31 @@ class AppState:
     sdk: Optional[Bayun] = None
     session: Optional[Session] = None
     last_group_id: str = ""
+    # Last ciphertext from menu 12 — paste default for unlock-as-other-member.
+    last_locked_text: str = ""
+    # LMS questions from last BayunAuthError (VerifySecurityQuestions / EnableTwoFA).
+    pending_security_questions: list = field(default_factory=list)
     cfg: dict[str, str] = field(default_factory=dict)
+
+
+def _is_group_policy(policy: BayunEncryptionPolicy) -> bool:
+    return policy in (
+        BayunEncryptionPolicy.Group,
+        BayunEncryptionPolicy.Group_Asymmetric,
+    )
+
+
+def _answers_from_lms_questions(
+    questions: list, *, default_answer_prefix: str = "Answer"
+) -> list[SecurityQuestionAnswer]:
+    """Build validate/set answers using LMS question_id when present."""
+    out: list[SecurityQuestionAnswer] = []
+    for i, q in enumerate(questions, start=1):
+        qid = str(getattr(q, "question_id", None) or i)
+        qtext = str(getattr(q, "question", None) or f"Q{i}?")
+        answer = prompt(f"answer for [{qid}] {qtext}", f"{default_answer_prefix}{i}")
+        out.append(SecurityQuestionAnswer(qid, qtext, answer))
+    return out
 
 
 def prompt(label: str, default: str = "") -> str:
@@ -221,6 +253,7 @@ def print_menu() -> None:
 10) Change passcode
 11) Logout
 12) Lock / unlock text
+33) Unlock text only (paste lockedText — use after login as another member)
 13) Lock / unlock data
 14) Lock / unlock file
 15) Get locking key
@@ -241,7 +274,7 @@ def print_menu() -> None:
 30) Email verification OTP
 31) getEmployeeLockbox
 32) Recovery key serialize/deserialize
-33) Auto-register smoke user (#skip OTP) + crypto/groups
+35) logout_all
 99) Quit
 """
     )
@@ -301,6 +334,7 @@ def cmd_register_user(state: AppState) -> None:
     org = prompt("orgName")
     member = prompt("orgMemberId")
     email = prompt("email", member)
+    # Set SQA: for_set is fine — C++ registerWithoutPassword assigns questionId 1..N.
     answers = prompt_security_answers(5, for_set=True)
     passphrase = prompt("passphrase (optional)", "")
     try:
@@ -316,15 +350,13 @@ def cmd_register_user(state: AppState) -> None:
         )
     except BayunAuthError as err:
         if err.response_code == BayunAuthResponseCode.EnableTwoFA:
+            if err.session_id:
+                state.session = Session(err.session_id, sdk=sdk)
             questions = list(err.security_questions or [])
+            state.pending_security_questions = questions
             if questions:
-                answers = [
-                    SecurityQuestionAnswer.for_set(
-                        str(getattr(q, "question", "") or f"Q{i}?"),
-                        prompt(f"answer for: {getattr(q, 'question', i)}", f"Answer{i}"),
-                    )
-                    for i, q in enumerate(questions, start=1)
-                ]
+                # Prefer LMS question_id when present; C++ set remaps to 1..N.
+                answers = _answers_from_lms_questions(questions)
             session = sdk.register(
                 org_name=org,
                 org_member_id=member,
@@ -341,6 +373,10 @@ def cmd_register_user(state: AppState) -> None:
     if session.response_code == BayunAuthResponseCode.VerifyPassphrase and passphrase:
         session = sdk.validate_passphrase(session=session, passphrase=passphrase)
     elif session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
+        questions = list(getattr(session, "security_questions", None) or [])
+        if questions:
+            state.pending_security_questions = questions
+            answers = _answers_from_lms_questions(questions)
         session = sdk.validate_security_questions(session=session, answers=answers)
     print_session(session)
     state.session = session
@@ -361,13 +397,33 @@ def cmd_login_agentic(state: AppState) -> None:
 
 def cmd_login_user(state: AppState) -> None:
     sdk = require_init(state)
-    session = sdk.sign_in(
-        org_name=prompt("orgName"),
-        org_member_id=prompt("orgMemberId"),
-        passphrase=prompt("passphrase if needed (optional)", "") or None,
-    )
+    try:
+        session = sdk.sign_in(
+            org_name=prompt("orgName"),
+            org_member_id=prompt("orgMemberId"),
+            passphrase=prompt("passphrase if needed (optional)", "") or None,
+        )
+    except BayunAuthError as err:
+        if err.session_id:
+            state.session = Session(err.session_id, sdk=sdk)
+        state.pending_security_questions = list(err.security_questions or [])
+        print_session(Session(err.session_id or "", sdk=sdk) if err.session_id else Session("", sdk=sdk))
+        print(
+            f"BayunAuthError: {err} response_code={err.response_code} "
+            f"(use menu 7/8 with saved session / LMS questions)"
+        )
+        if state.pending_security_questions:
+            print(f"LMS returned {len(state.pending_security_questions)} security question(s)")
+        return
     print_session(session)
     state.session = session
+    state.pending_security_questions = list(
+        getattr(session, "security_questions", None) or []
+    )
+    if session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
+        print("Need menu 8 (validate security questions) using LMS question list.")
+    elif session.response_code == BayunAuthResponseCode.VerifyPassphrase:
+        print("Need menu 7 (validate passphrase).")
 
 
 def cmd_validate_passphrase(state: AppState) -> None:
@@ -381,13 +437,27 @@ def cmd_validate_passphrase(state: AppState) -> None:
 def cmd_validate_security_questions(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
-    session = sdk.validate_security_questions(
-        session=session,
-        answers=prompt_security_answers(prompt_int("number of answers", 5)),
-    )
+    questions = list(state.pending_security_questions or [])
+    if not questions:
+        questions = list(getattr(session, "security_questions", None) or [])
+    if questions:
+        print(f"Using {len(questions)} LMS security question(s):")
+        for i, q in enumerate(questions, start=1):
+            print(
+                f"  [{getattr(q, 'question_id', i)}] "
+                f"{getattr(q, 'question', '')}"
+            )
+        answers = _answers_from_lms_questions(questions)
+    else:
+        print(
+            "No LMS questions cached — enter questionId/text/answer manually "
+            "(prefer login menu 6 first so LMS returns the list)."
+        )
+        answers = prompt_security_answers(prompt_int("number of answers", 5), for_set=False)
+    session = sdk.validate_security_questions(session=session, answers=answers)
     print_session(session)
     state.session = session
-
+    state.pending_security_questions = []
 
 def cmd_authorize_member(state: AppState) -> None:
     sdk = require_init(state)
@@ -407,11 +477,11 @@ def cmd_authorize_member(state: AppState) -> None:
 
 def cmd_change_passcode(state: AppState) -> None:
     session = require_session(state)
-    resp = session.change_password(
-        current_password=prompt("currentPasscode"),
-        new_password=prompt("newPasscode"),
+    resp = session.change_passcode(
+        current_passcode=prompt("currentPasscode"),
+        new_passcode=prompt("newPasscode"),
     )
-    print(f"changePassword ok={resp is not None}")
+    print(f"change_passcode ok={resp is not None}")
 
 
 def cmd_logout(state: AppState) -> None:
@@ -422,13 +492,21 @@ def cmd_logout(state: AppState) -> None:
         state.session = None
 
 
+def cmd_logout_all(state: AppState) -> None:
+    session = require_session(state)
+    session.logout_all()
+    print("logout_all called")
+    if prompt_yes_no("Clear local session?", True):
+        state.session = None
+
+
 def cmd_lock_unlock_text(state: AppState) -> None:
     session = require_session(state)
     text = prompt("plainText", "hello-from-bayun")
     policy = prompt_enc_policy()
     key_pol = prompt_key_policy()
     group_id = ""
-    if policy == BayunEncryptionPolicy.Group:
+    if _is_group_policy(policy):
         group_id = prompt("groupId", state.last_group_id)
     locked = session.lock_text(
         plain_text=text,
@@ -436,9 +514,18 @@ def cmd_lock_unlock_text(state: AppState) -> None:
         key_generation_policy=key_pol,
         group_id=group_id,
     )
+    state.last_locked_text = locked
     print(f"lockedText=\n{locked}")
     if prompt_yes_no("Unlock now?", True):
         print(f"plain=\n{session.unlock_text(locked_text=locked)}")
+
+
+def cmd_unlock_text_only(state: AppState) -> None:
+    session = require_session(state)
+    locked = prompt("lockedText (paste)", state.last_locked_text)
+    if not locked:
+        raise BayunException("lockedText is empty")
+    print(f"plain=\n{session.unlock_text(locked_text=locked)}")
 
 
 def cmd_lock_unlock_data(state: AppState) -> None:
@@ -448,7 +535,7 @@ def cmd_lock_unlock_data(state: AppState) -> None:
     policy = prompt_enc_policy()
     key_pol = prompt_key_policy()
     group_id = ""
-    if policy == BayunEncryptionPolicy.Group:
+    if _is_group_policy(policy):
         group_id = prompt("groupId", state.last_group_id)
     locked = session.lock_data(
         data=data,
@@ -471,7 +558,7 @@ def cmd_lock_unlock_file(state: AppState) -> None:
     policy = prompt_enc_policy()
     key_pol = prompt_key_policy()
     group_id = ""
-    if policy == BayunEncryptionPolicy.Group:
+    if _is_group_policy(policy):
         group_id = prompt("groupId", state.last_group_id)
     locked_path = session.lock_file(
         file_path=str(path),
@@ -491,7 +578,7 @@ def cmd_get_locking_key(state: AppState) -> None:
     policy = prompt_enc_policy()
     key_pol = prompt_key_policy()
     group_id = ""
-    if policy == BayunEncryptionPolicy.Group:
+    if _is_group_policy(policy):
         group_id = prompt("groupId", state.last_group_id)
     keys = session.get_locking_key(
         encryption_policy=policy,
@@ -511,9 +598,9 @@ def cmd_create_group(state: AppState) -> None:
     print(f"groupId={gid}")
 
 
-def cmd_my_groups(state: AppState) -> None:
+def cmd_get_my_groups(state: AppState) -> None:
     session = require_session(state)
-    my = session.my_groups()
+    my = session.get_my_groups()
     groups = list(my.get_groups()) if hasattr(my, "get_groups") else []
     print(f"count={len(groups)}")
     for g in groups:
@@ -533,21 +620,20 @@ def cmd_unjoined_public(state: AppState) -> None:
         print(f"  {getattr(g, 'group_id', '')}")
 
 
-def cmd_group_by_id(state: AppState) -> None:
+def cmd_get_group_by_id(state: AppState) -> None:
     session = require_session(state)
     gid = prompt("groupId", state.last_group_id)
-    details = session.group_by_id(group_id=gid)
+    details = session.get_group_by_id(group_id=gid)
     print(f"groupId={details.get_group_id() if hasattr(details, 'get_group_id') else gid}")
 
 
 def cmd_join_public(state: AppState) -> None:
     sdk = require_init(state)
     session = require_session(state)
+    # Creator org/member optional (JS parity); LMS publicGroupKey supplies them.
     resp = sdk.join_public_group(
         session=session,
         group_id=prompt("groupId", state.last_group_id),
-        creator_org_name=prompt("creatorOrgName"),
-        creator_org_member_id=prompt("creatorOrgMemberId"),
     )
     print(f"joinPublicGroup ok={resp is not None}")
 
@@ -608,7 +694,10 @@ def cmd_remove_except_list(state: AppState) -> None:
     gid = prompt("groupId", state.last_group_id)
     n = prompt_int("keep how many participants", 1)
     parts = [_prompt_participant() for _ in range(max(n, 1))]
-    resp = BayunCore.remove_group_participants_except_list(session.session_id, gid, parts)
+    remove_self = prompt_yes_no("also remove calling participant?", False)
+    resp = BayunCore.remove_group_participants_except_list(
+        session.session_id, gid, parts, remove_self
+    )
     print(f"removeExceptList ok={resp is not None}")
 
 
@@ -652,9 +741,8 @@ def cmd_restore_tokens(state: AppState) -> None:
 
 def cmd_email_otp(state: AppState) -> None:
     sdk = require_init(state)
-    email = prompt("email (append #skip on test LMS to bypass OTP)")
+    email = prompt("email")
     skipped = sdk.send_email_verification_otp(email=email)
-    print(f"send_email_verification_otp skipped={skipped}")
     if not skipped and prompt_yes_no("Verify OTP now?", True):
         sdk.verify_email_otp(email=email, otp=prompt("otp"))
         print("verify_email_otp ok")
@@ -671,82 +759,19 @@ def cmd_recovery_key(_state: AppState) -> None:
     if prompt_yes_no("Serialize a recovery key?", True):
         key = prompt("recoveryKey", "sample-recovery-key")
         kid = prompt_int("recoveryKeyId", 7)
+        # Native returns base64 thrift string (JS parity), not bytes.
         blob = BayunCore.serialize_user_recovery_key_file(key, kid)
-        print(f"blob len={len(blob)} hex={blob.hex()[:64]}…")
+        preview = blob if len(blob) <= 64 else f"{blob[:64]}…"
+        print(f"blob len={len(blob)} preview={preview}")
         if prompt_yes_no("Deserialize same blob?", True):
             print(BayunCore.deserialize_user_recovery_key_file(blob))
     else:
-        content = prompt("serialized content / hex may truncate; prefer serialize path")
+        content = prompt("serialized content (base64 thrift string)")
         print(BayunCore.deserialize_user_recovery_key_file(content))
 
 
-def _auto_security_answers(count: int = 5) -> list[SecurityQuestionAnswer]:
-    return [
-        SecurityQuestionAnswer.for_set(f"HelloBayun Q{i}?", f"Answer{i}")
-        for i in range(1, count + 1)
-    ]
 
-
-def cmd_auto_smoke(state: AppState) -> None:
-    """Register a fresh passwordless user (#skip OTP) and exercise crypto/groups."""
-    sdk = require_init(state)
-    stamp = time.strftime("%Y%m%d%H%M%S")
-    org = f"hello{stamp}.com"
-    email = f"user1@{org}"
-    member_id = email
-    passphrase = "HelloBayunPass1!"
-    answers = _auto_security_answers()
-
-    skipped = sdk.send_email_verification_otp(email=f"{email}#skip")
-    print(f"OTP #skip skipped={skipped}")
-    if not skipped:
-        raise BayunException("OTP #skip returned skipped=False")
-
-    try:
-        session = sdk.register(
-            org_name=org,
-            org_member_id=member_id,
-            email=email,
-            is_org_owned_email=True,
-            questions_answers=answers,
-            passphrase=passphrase,
-            total_questions=len(answers),
-            minimum_correct_questions=3,
-        )
-    except BayunAuthError as auth_err:
-        if auth_err.response_code != BayunAuthResponseCode.EnableTwoFA:
-            raise
-            questions = list(auth_err.security_questions or [])
-            if questions:
-                answers = [
-                    SecurityQuestionAnswer.for_set(
-                        str(getattr(q, "question", "") or f"Q{i}?"),
-                        f"Answer{i}",
-                    )
-                    for i, q in enumerate(questions, start=1)
-                ]
-            session = sdk.register(
-                org_name=org,
-                org_member_id=member_id,
-                email=email,
-                is_org_owned_email=True,
-                questions_answers=answers,
-                passphrase=passphrase,
-                total_questions=max(len(answers), 5),
-                minimum_correct_questions=3,
-                session_id=auth_err.session_id or "",
-            )
-
-    if session.response_code == BayunAuthResponseCode.VerifyPassphrase:
-        session = sdk.validate_passphrase(session=session, passphrase=passphrase)
-    elif session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
-        session = sdk.validate_security_questions(session=session, answers=answers)
-    if session.response_code != BayunAuthResponseCode.Success:
-        raise BayunException(f"register finished with code {session.response_code}")
-
-    state.session = session
-    print_session(session)
-
+def _smoke_lock_unlock_and_group(session: Session) -> None:
     plain = "hello-from-bayun"
     locked = session.lock_text(
         plain_text=plain,
@@ -760,11 +785,11 @@ def cmd_auto_smoke(state: AppState) -> None:
         group_name="hello-bayun-group", group_type=GroupType.Private
     )
     gid = created.get_group_id()
-    state.last_group_id = gid
     print(f"OK create_group {gid[:12]}…")
     session.delete_group(group_id=gid)
     print("OK delete_group")
-    print(f"Smoke user: org={org} member={member_id} passphrase={passphrase}")
+
+
 
 
 HANDLERS = {
@@ -785,9 +810,9 @@ HANDLERS = {
     14: cmd_lock_unlock_file,
     15: cmd_get_locking_key,
     16: cmd_create_group,
-    17: cmd_my_groups,
+    17: cmd_get_my_groups,
     18: cmd_unjoined_public,
-    19: cmd_group_by_id,
+    19: cmd_get_group_by_id,
     20: cmd_join_public,
     21: cmd_add_participant,
     22: cmd_add_participants,
@@ -801,7 +826,8 @@ HANDLERS = {
     30: cmd_email_otp,
     31: cmd_get_lockbox,
     32: cmd_recovery_key,
-    33: cmd_auto_smoke,
+    33: cmd_unlock_text_only,
+    35: cmd_logout_all,
 }
 
 
@@ -823,19 +849,51 @@ def run_interactive(state: AppState) -> int:
         try:
             handler(state)
         except BayunAuthError as exc:
-            print(f"BayunAuthError: {exc} code={exc.response_code}")
+            if exc.session_id and state.sdk is not None:
+                state.session = Session(exc.session_id, sdk=state.sdk)
+            if exc.security_questions:
+                state.pending_security_questions = list(exc.security_questions)
+            print(
+                f"BayunAuthError: {exc} response_code={exc.response_code} "
+                f"native_code={exc.code} error={exc.error}"
+            )
+            print(f"user_message={exc.user_message()}")
+            if state.pending_security_questions:
+                print(
+                    f"cached {len(state.pending_security_questions)} LMS "
+                    f"security question(s) for menu 8"
+                )
         except BayunException as exc:
-            print(f"BayunException: {exc}")
+            print(f"BayunException: {exc} native_code={exc.code} error={exc.error}")
+            print(f"user_message={exc.user_message()}")
+            if exc.error == BayunError.ERROR_INVALID_PASSCODE:
+                print("(matched BayunError.ERROR_INVALID_PASSCODE)")
+            elif exc.message:
+                print(f"user_facing_message={user_facing_message(exc)}")
         except Exception as exc:  # noqa: BLE001
             print(f"Error: {exc}")
+            print(f"user_facing_message={user_facing_message(exc)}")
 
 
 def run_smoke(state: AppState) -> int:
-    """Non-interactive: initialize with defaults, auto-register, crypto, quit."""
+    """Non-interactive: initialize, login with config user, crypto, quit.
+
+    Does not register a new user (email OTP cannot be completed non-interactively).
+    Put ORG_NAME / ORG_MEMBER_ID / PASSCODE in config_local.py (or env) first.
+    """
     cfg = state.cfg
     missing = [k for k in ("BASE_URL", "APP_ID", "APP_SECRET", "BAYUN_SERVER_PUBLIC_KEY") if not cfg.get(k)]
     if missing:
         print("Missing credentials:", ", ".join(missing))
+        return 1
+    org = (cfg.get("ORG_NAME") or "").strip()
+    member = (cfg.get("ORG_MEMBER_ID") or "").strip()
+    passcode = (cfg.get("PASSCODE") or "").strip()
+    if not org or not member or not passcode:
+        print(
+            "Non-interactive --smoke needs ORG_NAME, ORG_MEMBER_ID, and PASSCODE "
+            "(register once via the interactive menu with a real email OTP)."
+        )
         return 1
     Bayun.reset_instance()
     state.sdk = Bayun.initialize(
@@ -849,9 +907,22 @@ def run_smoke(state: AppState) -> int:
     )
     print(f"OK initialize bayun native {Bayun.library_version()}")
     try:
-        cmd_auto_smoke(state)
-        assert state.session is not None
-        state.session.logout()
+        session = state.sdk.login(org_name=org, org_member_id=member, passcode=passcode)
+        if session.response_code == BayunAuthResponseCode.VerifyPassphrase:
+            passphrase = (cfg.get("PASSPHRASE") or "").strip()
+            if not passphrase:
+                raise BayunException("Login needs PASSPHRASE in config for this account")
+            session = state.sdk.validate_passphrase(session=session, passphrase=passphrase)
+        elif session.response_code == BayunAuthResponseCode.VerifySecurityQuestions:
+            raise BayunException(
+                "Login needs security-question answers; use the interactive menu for this account"
+            )
+        if session.response_code != BayunAuthResponseCode.Success:
+            raise BayunException(f"login finished with code {session.response_code}")
+        state.session = session
+        print_session(session)
+        _smoke_lock_unlock_and_group(session)
+        session.logout()
         print("OK logout")
         print("All hello_bayun --smoke checks passed.")
         return 0
@@ -860,12 +931,13 @@ def run_smoke(state: AppState) -> int:
         return 2
 
 
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Bayun Python SDK interactive console")
     parser.add_argument(
         "--smoke",
         action="store_true",
-        help="Non-interactive auto-register + crypto/groups smoke test",
+        help="Non-interactive login (config user) + crypto/groups smoke test",
     )
     args = parser.parse_args(argv)
     state = AppState(cfg=_load_config())

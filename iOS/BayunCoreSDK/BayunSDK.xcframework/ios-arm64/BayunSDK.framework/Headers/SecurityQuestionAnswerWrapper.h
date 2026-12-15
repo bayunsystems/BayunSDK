@@ -26,7 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /**
  * Set SQA only (JS parity): question text + answer.
- * questionId is left empty; native setSecurityQuestions assigns "1".."N".
+ * questionId is left empty; native registerWithoutPassword / setSecurityQuestions
+ * assign "1".."N" by array index.
  * Do not use for validateSecurityQuestions — that needs server questionIds.
  */
 - (instancetype)initWithQuestion:(NSString *)question

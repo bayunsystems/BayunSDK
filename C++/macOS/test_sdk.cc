@@ -59,7 +59,7 @@ struct TestConfig {
     std::string localStorageDEK = getEnvOrDefault("BAYUN_TEST_LOCAL_STORAGE_DEK", "");
     std::string bayunServerPublicKey = getEnvOrDefault("BAYUN_TEST_SERVER_PUBLIC_KEY", "-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,");
     std::string companyName = "cpp_test_" + std::to_string(std::time(nullptr));
-    std::string password = getEnvOrDefault("BAYUN_TEST_PASSWORD", "123456");
+    std::string password = getEnvOrDefault("BAYUN_TEST_PASSWORD", "YOUR_PASSWORD");
     bool verboseEnvConfig = getEnvBoolOrDefault("BAYUN_TEST_VERBOSE_CONFIG", true);
 };
 
@@ -175,7 +175,7 @@ bool registerPasswordUser(const TestConfig& config, const std::string& orgName, 
 bool registerNoPasswordUser(const std::string& orgName, const std::string& userId) {
     const std::string email = userId + "@example.com";
     const bool isCompanyOwnedEmail = false;
-    const std::string passphrase = "MySecretPassphrase123!";
+    const std::string passphrase = "YOUR_PASSPHRASE";
     auto isAcceptableCode = [](Bayun::BayunAuthResponseCode code) {
         return code == Bayun::BayunAuthResponseCode::Success ||
                code == Bayun::BayunAuthResponseCode::EnableTwoFA ||
@@ -612,7 +612,7 @@ bool completeNoPasswordLogin(Bayun::ShBayunCore bayunCore,
     resolvedSessionId = loginResponse->sessionId;
     auto code = loginResponse->responseCode;
     if (code == Bayun::BayunAuthResponseCode::VerifyPassphrase) {
-        auto validateResponse = bayunCore->validatePassphrase(resolvedSessionId, "MySecretPassphrase123!");
+        auto validateResponse = bayunCore->validatePassphrase(resolvedSessionId, "YOUR_PASSPHRASE");
         if (!validateResponse || validateResponse->responseCode != Bayun::BayunAuthResponseCode::Success) {
             return false;
         }
@@ -777,7 +777,7 @@ bool runGroupApiSmokeTests(Bayun::ShBayunCore bayunCore,
         if (failed("createGroup(private)")) {
             markSkip("getMyGroups", "private group creation failed");
         } else try {
-            auto myGroupsResp = bayunCore->myGroups(sessionId);
+            auto myGroupsResp = bayunCore->getMyGroups(sessionId);
             if (myGroupsResp) {
                 markPass("getMyGroups");
             } else {
@@ -794,7 +794,7 @@ bool runGroupApiSmokeTests(Bayun::ShBayunCore bayunCore,
             markSkip("getGroupById", "private group unavailable");
         } else {
             try {
-                auto byIdResp = bayunCore->groupById(sessionId, privateGroupId);
+                auto byIdResp = bayunCore->getGroupById(sessionId, privateGroupId);
                 if (byIdResp && byIdResp->getGroupId() == privateGroupId) {
                     markPass("getGroupById");
                 } else {
@@ -1121,7 +1121,7 @@ bool runGroupApiSmokeTests(Bayun::ShBayunCore bayunCore,
         markSkip("registerWithoutPassword", "covered in earlier provisioning phase of C++ test suite");
         markSkip("signIn", "covered in earlier auth phase of C++ test suite");
         markSkip("loginViaValidatePassword", "no equivalent C++ BayunCore API exposed");
-        markSkip("changePassword", "disabled by default to avoid mutating shared credentials");
+        markSkip("changePasscode", "disabled by default to avoid mutating shared credentials");
         markSkip("logoutBayun", "skipped to avoid invalidating session used by downstream test_sdk phases");
         markPass("basicApplicationFlow");
         markSkip("registerAll", "bulk helper intentionally disabled in automated run_all");

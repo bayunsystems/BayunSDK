@@ -123,7 +123,7 @@ class __attribute__((visibility("default"))) ChangePasswordResponse {
 public:
   virtual ~ChangePasswordResponse() = default;
 protected:
-  // Use BayunCore::changePassword to get an instance.
+  // Use BayunCore::changePasscode to get an instance.
   ChangePasswordResponse() = default;
 };
 using ShChangePasswordResponse = std::shared_ptr<ChangePasswordResponse>;
@@ -304,7 +304,7 @@ public:
   virtual ~MyGroupsResponse() = default;
   
 protected:
-  // Use BayunCore::myGroups to get an instance
+  // Use BayunCore::getMyGroups to get an instance
   MyGroupsResponse() = default;
 };
 using ShMyGroupsResponse = std::shared_ptr<MyGroupsResponse>;
@@ -478,7 +478,7 @@ public:
   
   virtual ~GroupByIdResponse() = default;
 protected:
-  // Use BayunCore::groupById to get an instance.
+  // Use BayunCore::getGroupById to get an instance.
   GroupByIdResponse() = default;
 };
 using ShGroupByIdResponse = std::shared_ptr<GroupByIdResponse>;
@@ -530,7 +530,8 @@ class __attribute__((visibility("default"))) SecurityQuestionAnswer {
   std::string answerHash; /**Security question's answer hash for validation*/
   
   // Create SecurityQuestionAnswer using this constructor.
-  // For Set SQA, questionId may be empty — setSecurityQuestions assigns "1".."N" (JS parity).
+  // For Set SQA (registerWithoutPassword / setSecurityQuestions), questionId may be empty —
+  // native assigns "1".."N" by array index (JS createSecurityQuestions parity).
   // For Validate SQA, questionId must be the server-provided id.
   SecurityQuestionAnswer(const std::string& _questionId,
                          const std::string& _question,
@@ -542,7 +543,8 @@ class __attribute__((visibility("default"))) SecurityQuestionAnswer {
 
   /**
    * Set SQA only (JS parity): question text + answer.
-   * questionId is left empty; BayunCore::setSecurityQuestions assigns "1".."N".
+   * questionId is left empty; registerWithoutPassword and setSecurityQuestions
+   * assign "1".."N" by array index.
    * Do not use this for validateSecurityQuestions — that needs server questionIds.
    */
   SecurityQuestionAnswer(const std::string& _question,

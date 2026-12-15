@@ -201,10 +201,12 @@ extern const char* path2filename(const char *fullpath) __attribute__((visibility
 #define BAYUN_ERR_PLEASE_WAIT_BEFORE_REQUESTING_ANOTHER_OTP (BAYUN_SYSERR_MAX+90)
 /** LMS Email OTP is not verified */
 #define BAYUN_ERR_EMAIL_OTP_NOT_VERIFIED (BAYUN_SYSERR_MAX+91)
+/** AES-GCM auth tag / wrong-key failure — WebSDK ERROR_DECRYPTION_FAILED */
+#define BAYUN_ERR_DECRYPTION_FAILED (BAYUN_SYSERR_MAX+92)
 
 // If another error code is added, BAYUN_ERR_MAX below must be incremented
 // Note: if BAYUN_ERR_MAX exceeds BAYUN_ERR_RETHROW, left-shift it by few more bits
-#define BAYUN_ERR_MAX               (BAYUN_SYSERR_MAX+92)
+#define BAYUN_ERR_MAX               (BAYUN_SYSERR_MAX+93)
 
 /* If a new exception is needed, add here, update BAYUN_ERR_MAX and
  * add a message to the end of errlist in BayunException.cc */

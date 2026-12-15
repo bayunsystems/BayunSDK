@@ -259,8 +259,7 @@ public:
 
   /**
    * JS otpApi.sendVerificationOtp — POST /lms/admin/verifyUserEmail.
-   * Pass email with trailing #skip for tester bypass; returns true when LMS signals skip
-   * (HTTP 204, or HTTP 200 with JSON responseCode 204 / message "OTP skipped").
+   * Returns true when LMS signals OTP send was skipped; otherwise OTP was sent.
    */
   static bool sendEmailVerificationOtp(const std::string& email);
 
@@ -361,6 +360,25 @@ public:
   static ShUnlockedData unlockData(const std::string& sessionId,
                                    const unsigned char* lockedData,
                                    std::size_t lockedDataLength);
+
+  /**
+   * Locks binary file bytes with JS `lockFileText` framing (same AEAD path as `lockData`).
+   * Prefer this name for parity with web `lockFileText`; implementation matches `lockData`.
+   */
+  static ShLockedData lockFileText(const std::string& sessionId,
+                                   const unsigned char* data,
+                                   std::size_t len);
+  static ShLockedData lockFileText(const std::string& sessionId,
+                                   const unsigned char* data,
+                                   std::size_t len,
+                                   BayunEncryptionPolicy encryptionPolicy,
+                                   BayunKeyGenerationPolicy keyGenerationPolicy,
+                                   const std::string& groupId);
+
+  /** Unlocks bytes produced by `lockFileText` / web `lockFileText` (same as `unlockData`). */
+  static ShUnlockedData unlockFileText(const std::string& sessionId,
+                                       const unsigned char* lockedData,
+                                       std::size_t lockedDataLength);
   
   /**
    * Locks a file with default encryption-policy, key-generation-policy dictated by server settings.
@@ -400,16 +418,15 @@ public:
                                 const std::string& filePath);
   
   /**
-   * Changes password.
+   * Changes passcode (JS `app.changePasscode` / `BayunCore.changePasscode`).
    * @param sessionId Unique SessionId which is received in the login/register function response.
-   * @param currentPassword  Current password.
-   * @param newPassword  New password.
+   * @param currentPasscode Current passcode.
+   * @param newPasscode New passcode.
    * @return A pointer to ChangePasswordResponse.
-   * @see https://bayun.gitbook.io/bayuncoresdk-cpp/3-authentication/3.7-change-password
    */
-  static ShChangePasswordResponse changePassword(const std::string& sessionId,
-                                                 const std::string& currentPassword,
-                                                 const std::string& newPassword);
+  static ShChangePasswordResponse changePasscode(const std::string& sessionId,
+                                                 const std::string& currentPasscode,
+                                                 const std::string& newPasscode);
   
   /**
    * Creates a new group.
@@ -424,12 +441,12 @@ public:
                                            GroupType groupType);
   
   /**
-   * Returns all the groups, both public and private, the user is a member of.
+   * Returns all the groups the user is a member of (JS `getMyGroups`).
    * @param sessionId Unique SessionId which is received in the login/register function response.
    * @return A pointer to MyGroupsResponse.
    * @see https://bayun.gitbook.io/bayuncoresdk-cpp/groups/get-my-groups
    */
-  static ShMyGroupsResponse myGroups(const std::string& sessionId);
+  static ShMyGroupsResponse getMyGroups(const std::string& sessionId);
   
   /**
    * Returns all the public groups of the company the employee is not a member of.
@@ -444,8 +461,8 @@ public:
    * Used to join any public group of the company.
    * @param sessionId Unique SessionId which is received in the login/register function response.
    * @param groupId GroupId of the public group.
-   * @param creatorCompanyName Company name of the group creator.
-   * @param creatorCompanyEmployeeId Company Employee Id of the group creator.
+   * @param creatorCompanyName Optional; LMS publicGroupKey supplies creator when empty (JS parity).
+   * @param creatorCompanyEmployeeId Optional; same as creatorCompanyName.
    * @return A pointer to JoinPublicGroupResponse.
    * @see https://bayun.gitbook.io/bayuncoresdk-cpp/groups/join-public-group
    */
@@ -455,15 +472,15 @@ public:
                                                    const std::string& creatorCompanyEmployeeId);
   
   /**
-   * Returns details of a group. Details include groupId, name, type, groupParticipants.
+   * Returns details of a group (JS `getGroupById`). Details include groupId, name, type, groupParticipants.
    * Any existing participant of the group can retrieve details of the group, including the list of all the group participants.
    * @param sessionId Unique SessionId which is received in the login/register function response.
    * @param groupId GroupId of the Group.
    * @return A pointer to GroupByIdResponse.
    * @see https://bayun.gitbook.io/bayuncoresdk-cpp/groups/get-group-by-id
    */
-  static ShGroupByIdResponse groupById(const std::string& sessionId,
-                                       const std::string& groupId);
+  static ShGroupByIdResponse getGroupById(const std::string& sessionId,
+                                          const std::string& groupId);
   
   /**
    * Adds a new participant to the group.
@@ -551,7 +568,19 @@ public:
    */
   static void logout(const std::string& sessionId);
 
-  /** JS RecoveryKeyUtil.serializeUserRecoveryKeyFile — Thrift binary with recoveryKeyId. */
+  /**
+   * Ends every LMS session for this app (JS `logoutAll` → POST `/logoutAll`), then clears
+   * local data for `sessionId`. Prefer refreshing an expired token before calling when possible.
+   */
+  static void logoutAll(const std::string& sessionId);
+
+  /**
+   * Whether local member details exist for `sessionId` (JS `hasStoredSession`).
+   * Does not hit the network.
+   */
+  static bool hasStoredSession(const std::string& sessionId);
+
+  /** JS RecoveryKeyUtil.serializeUserRecoveryKeyFile — Base64(Thrift) with recoveryKeyId. */
   static std::string serializeUserRecoveryKeyFile(const std::string& recoveryKey, int64_t recoveryKeyId);
 
   /** JS RecoveryKeyUtil.deserializeUserRecoveryKeyFile — returns JSON {recoveryKey, recoveryKeyId}. */
