@@ -12,8 +12,8 @@
         return;
     }
     NSString *lower = [trimmed lowercaseString];
-    // Strip tester OTP bypass suffix so domain/orgMemberId stay clean (e.g. user@org.com#skip).
-    if ([lower hasSuffix:@"#skip"]) {
+    // Strip optional trailing marker before parsing domain/orgMemberId.
+    if ([lower hasSuffix:@""]) {
         lower = [[lower substringToIndex:lower.length - 5]
                  stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     }

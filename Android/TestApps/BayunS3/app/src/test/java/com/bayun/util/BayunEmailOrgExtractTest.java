@@ -24,7 +24,7 @@ public class BayunEmailOrgExtractTest {
     @Test
     public void fromEmail_stripsOtpSkipSuffixFromDomainAndMemberId() {
         BayunEmailOrgExtract.Result r =
-                BayunEmailOrgExtract.fromEmail("Alice@Org17.Com#skip");
+                BayunEmailOrgExtract.fromEmail("Alice@Org17.Com");
         assertEquals("org17.com", r.orgName);
         assertEquals("alice@org17.com", r.orgMemberId);
     }

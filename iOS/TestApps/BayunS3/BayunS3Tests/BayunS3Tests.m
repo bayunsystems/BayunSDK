@@ -16,7 +16,7 @@ static NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 static NSString *const kBayunServerPublicKey =
     @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
 
-static NSString *const kBayunTestOrgName = @"YOUR_ORG_NAME";
+static NSString *const kBayunTestOrgName = @"your-org.example";
 static NSString *const kBayunTestMemberId = @"YOUR_ORG_MEMBER_ID";
 static NSString *const kBayunTestPasscode = @"YOUR_PASSCODE";
 

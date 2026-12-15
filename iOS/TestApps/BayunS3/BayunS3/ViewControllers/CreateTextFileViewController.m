@@ -198,10 +198,12 @@
                     [SVProgressHUD showErrorWithStatus:kErrorMsgAccessDenied];
                 } else if (error.code == SecureAWSS3TransferUtilityErrorNoInternetConnection) {
                     [SVProgressHUD showErrorWithStatus:kErrorMsgInternetConnection];
+                } else if (error.code == SecureAWSS3TransferErrorReAuthenticationNeeded) {
+                    // lockFile → getMemberLockbox failed (expired/invalid session).
+                    [SVProgressHUD showErrorWithStatus:kErrorMsgBayunReauthenticationNeeded];
                 } else if (error.code == SecureAWSS3TransferUtilityErrorSomethingWentWrong) {
                     [SVProgressHUD showErrorWithStatus:kErrorMsgSomethingWentWrong];
                 } else {
-                    // Auth/session failures (e.g. refreshToken 401) surface here during lock+upload.
                     NSString *msg = error.localizedDescription.length
                         ? error.localizedDescription
                         : kErrorMsgSomethingWentWrong;
@@ -218,8 +220,18 @@
     [super didReceiveMemoryWarning];
 }
 
+/// Create File is presented inside a modal UINavigationController from Meet shell.
+/// Popping the root VC leaves an empty nav on screen — must dismiss the modal instead.
+- (void)dismissCreateFileScreen {
+    if (self.presentingViewController) {
+        [self dismissViewControllerAnimated:YES completion:nil];
+    } else if (self.navigationController) {
+        [self.navigationController popViewControllerAnimated:YES];
+    }
+}
+
 - (void)popView {
-    [self.navigationController popViewControllerAnimated:YES];
+    [self dismissCreateFileScreen];
 }
 
 #pragma mark - UIAlertView Delegate method
@@ -270,7 +282,8 @@
         }
     } else if (alertView.tag == alertViewTagSaveFile) {
         if (buttonIndex == 0) {
-            [self performSelector:@selector(popView) withObject:self afterDelay:0.5];
+            // Discard — dismiss modal (Meet) or pop (legacy nav).
+            [self dismissCreateFileScreen];
         } else {
             [self takeInputForFileName];
         }

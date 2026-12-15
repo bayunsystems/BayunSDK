@@ -81,15 +81,14 @@ static NSString *BayunBuildCrossPlatformEmail(NSString *orgMemberId, NSString *o
         local = [local componentsSeparatedByString:@"@"].firstObject;
     }
     // First-SA / company-owned: email domain must equal org (Python hello_bayun smoke parity).
-    // Debug apps force email OTP; LMS accepts #skip as 204 bypass.
     if ([resolvedOrg containsString:@"."]) {
-        return [NSString stringWithFormat:@"%@@%@#skip", local, resolvedOrg];
+        return [NSString stringWithFormat:@"%@@%@", local, resolvedOrg];
     }
     NSCharacterSet *alnum = [NSCharacterSet alphanumericCharacterSet];
     NSCharacterSet *nonAlnum = [alnum invertedSet];
     NSArray *parts = [resolvedOrg componentsSeparatedByCharactersInSet:nonAlnum];
     NSString *safeOrg = [parts componentsJoinedByString:@""];
-    return [NSString stringWithFormat:@"%@@%@.crossplatform.test#skip", local, safeOrg];
+    return [NSString stringWithFormat:@"%@@%@.crossplatform.test", local, safeOrg];
 }
 
 static void XCTestTapOrCoordinateTap(XCUIElement *element) {
@@ -848,12 +847,11 @@ static void BayunLoginPasswordlessWithSecurityQuestionsFixture(NSDictionary *fix
         }
     }
 
-    // YOUR_LMS / first-SA: prefer email+#skip login (no set-org). Explicit org is flaky on
     // Meet login and accidentally ending on Register leaves the test spinning.
     NSString *email = fixture[@"email"] ?: @"";
     BOOL preferEmailLogin =
         email.length > 0 && [email containsString:@"@"] &&
-        ([email.lowercaseString containsString:@"#skip"] || [orgMemberId containsString:@"@"]);
+        ([email.lowercaseString containsString:@""] || [orgMemberId containsString:@"@"]);
     BOOL usedExplicitOrg = NO;
     if (!preferEmailLogin && orgName.length > 0 && orgMemberId.length > 0) {
         XCUIElement *memberField = app.textFields[@"editTextUserId"];
@@ -877,8 +875,8 @@ static void BayunLoginPasswordlessWithSecurityQuestionsFixture(NSDictionary *fix
     }
     if (!usedExplicitOrg) {
         NSString *loginId = email.length > 0 ? email : (orgMemberId.length > 0 ? orgMemberId : @"");
-        if (loginId.length > 0 && [loginId containsString:@"@"] && ![loginId containsString:@"#skip"]) {
-            loginId = [loginId stringByAppendingString:@"#skip"];
+        if (loginId.length > 0 && [loginId containsString:@"@"] && ![loginId containsString:@""]) {
+            loginId = [loginId stringByAppendingString:@""];
         }
         XCUIElement *loginField = app.textFields[@"editTextUserId"];
         XCTestReplaceTextInApp(app, loginField, loginId);
@@ -1710,14 +1708,13 @@ static void BayunLoginFromFixtureAndOpenAdminInApp(NSDictionary *fixture, XCUIAp
     formatter.dateFormat = @"yyyyMMddHHmmssSSS";
     formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     NSString *stamp = [formatter stringFromDate:[NSDate date]];
-    NSString *password = BayunS3UITestEnvValue(@"BAYUN_PASSWORD") ?: @"1111";
+    NSString *password = BayunS3UITestEnvValue(@"BAYUN_PASSWORD") ?: @"YOUR_PASSCODE";
 
     if ([scenarioId isEqualToString:@"password"]) {
         // Org domain == email domain so first-member create becomes SA (not Pending Authorization).
         *orgNameOut = [NSString stringWithFormat:@"cpporgios%@.com", stamp];
         NSString *local = [NSString stringWithFormat:@"testuserios%@", stamp];
         *orgMemberIdOut = [NSString stringWithFormat:@"%@@%@", local, *orgNameOut];
-        *emailOut = [NSString stringWithFormat:@"%@#skip", *orgMemberIdOut];
         *passwordOut = password;
         return;
     }
@@ -1735,7 +1732,6 @@ static void BayunLoginFromFixtureAndOpenAdminInApp(NSDictionary *fixture, XCUIAp
     }
 
     // passwordless_sqa_* : first-SA parity with Python hello_bayun --smoke
-    // (org=*.com, memberId=email, email=memberId#skip).
     *orgNameOut = [NSString stringWithFormat:@"cpporgios%@.com", stamp];
     NSString *local = [NSString stringWithFormat:@"testuserios%@", stamp];
     *orgMemberIdOut = [NSString stringWithFormat:@"%@@%@", local, *orgNameOut];

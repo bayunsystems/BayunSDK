@@ -64,6 +64,7 @@ NSString *const kConfirmationMsgToJoinPublicGroup = @"Do you want to join the Pu
 NSString *const kConfirmationMsgToDeleteGroup = @"Are you sure you want to delete the Group?";
 NSString *const kConfirmationMsgToLeaveGroup = @"Are you sure you want to leave the Group?";
 
+
 AWSRegionType const CognitoIdentityUserPoolRegion = AWSRegionUSWest2;
 NSString *const CognitoIdentityUserPoolId = @"YOUR_COGNITO_USER_POOL_ID";
 NSString *const CognitoIdentityUserPoolAppClientId = @"YOUR_COGNITO_APP_CLIENT_ID";
@@ -90,7 +91,7 @@ NSString *const kBayunBaseURL = @"https://YOUR_LMS_HOST/";
 NSString *const kBayunAppId = @"YOUR_APP_ID";
 NSString *const kBayunAppSecret = @"YOUR_APP_SECRET";
 NSString *const kBayunServerKey = @"-----BEGIN PUBLIC KEY-----,YOUR_BAYUN_SERVER_PUBLIC_KEY_BASE64,-----END PUBLIC KEY-----,";
-NSString *const kDefaultOrgName = @"apple.com";
+NSString *const kDefaultOrgName = @"your-org.example";
 
 // Previous Consumer app on test LMS (kept for reference):
 // NSString *const kBayunAppId = @"YOUR_APP_ID";

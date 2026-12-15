@@ -27,6 +27,45 @@ NSString *const SecureAWSS3TransferUtilityUserAgent = @"secure-transfer-utility"
 NSString *const SecureAWSS3TransferUtilityErrorDomain= @"com.bayun.SecureAWSS3TransferUtilityErrorDomain";
 static NSString *const AWSInfoS3TransferUtility = @"S3TransferUtility";
 
+/// Map BayunError from lock/unlock into SecureAWSS3TransferUtilityErrorType + message.
+/// Raw BayunError ints must not be passed through as SecureAWSS3 codes (values collide).
+static NSError *NSErrorFromBayunCryptoError(BayunError bayunError) {
+    SecureAWSS3TransferUtilityErrorType mapped = SecureAWSS3TransferUtilityErrorSomethingWentWrong;
+    NSString *message = @"Something went wrong.";
+    switch (bayunError) {
+        case BayunErrorAuthenticationFailed:
+        case BayunErrorReAuthenticationNeeded:
+            mapped = SecureAWSS3TransferErrorReAuthenticationNeeded;
+            message = @"Bayun session is expired. Please login again to continue.";
+            break;
+        case BayunErrorUserInActive:
+            mapped = SecureAWSS3TransferUtilityErrorUserInactive;
+            message = @"User is inactive.";
+            break;
+        case BayunErrorAccessDenied:
+            mapped = SecureAWSS3TransferUtilityErrorAccessDenied;
+            message = @"Access denied.";
+            break;
+        case BayunErrorInvalidAppSecret:
+            mapped = SecureAWSS3TransferUtilityErrorInvalidAppSecret;
+            message = @"Invalid App Secret.";
+            break;
+        case BayunErrorInternetConnection:
+            mapped = SecureAWSS3TransferUtilityErrorNoInternetConnection;
+            message = @"No internet connection.";
+            break;
+        case BayunErrorDecryptionFailed:
+            mapped = SecureAWSS3TransferUtilityErrorUnlockingFailed;
+            message = @"Unlocking failed.";
+            break;
+        default:
+            break;
+    }
+    return [NSError errorWithDomain:SecureAWSS3TransferUtilityErrorDomain
+                               code:mapped
+                           userInfo:@{NSLocalizedDescriptionKey: message}];
+}
+
 #pragma mark - Private classes
 @interface SecureAWSS3TransferUtility() <NSURLSessionDelegate, NSURLSessionTaskDelegate, NSURLSessionDataDelegate>
 
@@ -461,11 +500,11 @@ static SecureAWSS3TransferUtility *_defaultS3TransferUtility = nil;
         } failure:^(BayunError errorCode) {
             CFAbsoluteTime endTime = CFAbsoluteTimeGetCurrent();
             CFAbsoluteTime elapsedMs = (endTime - startTime) * 1000.0;
-            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: lockFile failure callback fired after %.0f ms with error: %ld", elapsedMs, (long)errorCode);
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: lockFile failure callback fired after %.0f ms with BayunError: %ld", elapsedMs, (long)errorCode);
 
-            NSError *error = [[NSError alloc] initWithDomain:SecureAWSS3TransferUtilityErrorDomain
-                                                        code:errorCode
-                                                    userInfo:nil];
+            NSError *error = NSErrorFromBayunCryptoError(errorCode);
+            NSLog(@"[SecureAWSS3TransferUtility] uploadFile: mapped to SecureAWSS3 code %ld msg=%@",
+                  (long)error.code, error.localizedDescription);
 
             // Call the original completion handler so callers relying on it still see the failure.
             if (completionHandler) {

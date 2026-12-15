@@ -272,7 +272,7 @@ public class SharedFixtureProvisionTest {
             orgName = "cpporgandroid" + stamp + ".com";
             String local = "testuserandroid" + stamp;
             orgMemberId = local + "@" + orgName;
-            email = orgMemberId + "#skip";
+            email = orgMemberId;
             return;
         }
         if ("link_second_member".equals(scenarioId)) {

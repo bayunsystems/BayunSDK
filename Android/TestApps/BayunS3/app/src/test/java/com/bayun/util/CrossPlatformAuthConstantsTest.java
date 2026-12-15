@@ -33,7 +33,7 @@ public class CrossPlatformAuthConstantsTest {
         String email = CrossPlatformAuthConstants.buildCrossPlatformEmail(
                 "testuser_android_1",
                 "cpporgandroid123");
-        assertEquals("testuser_android_1@cpporgandroid123.crossplatform.test#skip", email);
+        assertEquals("testuser_android_1@cpporgandroid123.crossplatform.test", email);
     }
 
     @Test
@@ -41,7 +41,7 @@ public class CrossPlatformAuthConstantsTest {
         String email = CrossPlatformAuthConstants.buildCrossPlatformEmail(
                 "user1@cpporgandroid123.com",
                 "cpporgandroid123.com");
-        assertEquals("user1@cpporgandroid123.com#skip", email);
+        assertEquals("user1@cpporgandroid123.com", email);
     }
 
     @Test

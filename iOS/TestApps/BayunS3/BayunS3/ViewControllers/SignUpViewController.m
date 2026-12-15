@@ -383,9 +383,6 @@
     self.username.text = derivedMem;
   } else {
     NSString *lower = [email lowercaseString];
-    if ([lower hasSuffix:@"#skip"]) {
-      lower = [lower substringToIndex:lower.length - 5];
-    }
     NSString *local = [[lower componentsSeparatedByString:@"@"] firstObject] ?: @"";
     if (local.length > 0) {
       self.username.text = local;
@@ -955,40 +952,23 @@
                                                    email:(NSString *)email {
     self.pendingRegistrationCompany = companyName;
     self.pendingRegistrationMemberId = memberId;
-    // Store clean email (strip #skip) for phase-two register after OTP.
-    NSString *cleanEmail = email ?: @"";
-    NSString *lowerEmail = [cleanEmail lowercaseString];
-    if ([lowerEmail hasSuffix:@"#skip"]) {
-        cleanEmail = [[cleanEmail substringToIndex:cleanEmail.length - 5]
-                      stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    }
-    self.pendingRegistrationEmail = cleanEmail;
+    self.pendingRegistrationEmail = [email stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
     self.pendingRegistrationSessionId = nil;
     self.pendingRegistrationQuestions = nil;
     self.pendingRegistrationTotalQuestions = 0;
     self.pendingRegistrationMinimumCorrectQuestions = 0;
 
-    // Release always requires OTP. Debug skips OTP unless FORCE_EMAIL_OTP_IN_DEBUG is 1
-    // (set to 0 to restore the Debug shortcut that skips the OTP step entirely).
-#ifndef FORCE_EMAIL_OTP_IN_DEBUG
-#define FORCE_EMAIL_OTP_IN_DEBUG 1
-#endif
-    const BOOL verificationRequired =
-#if DEBUG
-        (FORCE_EMAIL_OTP_IN_DEBUG != 0);
-#else
-        YES;
-#endif
+    // Require email verification when registering.
     [[BayunSDK sharedInstance] registerWithSessionId:@""
                                                        orgName:companyName
                                                     orgMemberId:memberId
-                                                          email:email
+                                                          email:self.pendingRegistrationEmail
                                                 isOrgOwnedEmail:YES
                                                questionsAnswers:@[]
                                                      passphrase:@""
                                                   totalQuestions:5
                                        minimumCorrectQuestions:3
-                                           verificationRequired:verificationRequired
+                                           verificationRequired:YES
                                                        callback:^(BayunAuthResponseCode responseCode, NSString *_Nullable sessionId, NSError *_Nullable error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [self hideAuthLoader];
